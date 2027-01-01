@@ -1301,6 +1301,20 @@ def test_an_unknown_course_is_not_found(client, store: Store, learner, cert):
     assert get(client, lesson).status_code == 404  # not a redirect to the learner picker
 
 
+def test_the_novice_course_is_not_served_yet(client, store: Store, learner):
+    """Its lessons are outlines: they wait for COURSE_NOVICE (LEARN-NOVICE §5)."""
+    before = snapshot(store)
+    novice = course_module.load(questions=cat.questions, cert="novice")
+    for step in novice.steps:
+        path = url(step, "novice")
+        assert get(client, path).status_code == 404, path
+        action = "/answer" if step.kind == "practice" else "/next"
+        assert post(client, path + action, {"answer": "a"}).status_code == 404, path
+    for path in ("/", "/learn", "/learn/progress"):
+        assert "/learn/novice" not in client.get(path).text, path
+    assert snapshot(store) == before
+
+
 def test_a_courses_badges_are_named_after_its_certificate(client, store: Store, learner, harec):
     """Another course's last step must not grant a BASE badge."""
     seed(store, learner, COURSE.steps[:-1])

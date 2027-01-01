@@ -97,13 +97,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # half-valid course must fail the deploy here rather than render as a
     # broken page in front of a learner.
     try:
-        app.state.courses = {
+        courses = {
             cert: course_module.load(questions=cat.questions, cert=cert) for cert in course_module.CERTS
         }
     except course_module.CourseError as e:
         for p in e.problems:
             log.error("course: %s", p)
         raise
+    app.state.courses = {cert: courses[cert] for cert in course_module.SERVED}
     # A configured but unreadable ADMIN_PASSWORD_FILE fails here, like a bad
     # LLM_API_KEY_FILE does, rather than as a 500 on every /admin request.
     admin.admin_password()

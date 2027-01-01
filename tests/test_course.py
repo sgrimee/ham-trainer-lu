@@ -695,14 +695,35 @@ def test_command_line_exit_codes(tmp_path, monkeypatch, capsys):
 
 def test_command_line_de_overrides_the_environment(tmp_path, monkeypatch, capsys):
     """LEARN-DE §2.2: `--de on` fails on a missing German page, `--de preview` does not."""
+    build_novice(tmp_path)
     root = build(tmp_path / "base", german_curriculum(copy.deepcopy(CURRICULUM)))
     translate(root, "alpha")
     monkeypatch.setattr(course, "COURSES_DIR", tmp_path)
-    monkeypatch.setattr(course.catalogue, "load", lambda: type("C", (), {"questions": QUESTIONS})())
+    monkeypatch.setattr(course.catalogue, "load", lambda: type("C", (), {"questions": NOVICE_QUESTIONS})())
     monkeypatch.setenv("COURSE_DE", "preview")
     assert course.main([]) == 0
     assert course.main(["--de", "on"]) == 1
-    assert "German is missing: beta/b1.de.md" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "German is missing: beta/b1.de.md" in out
+    assert "COURSE_NOVICE_DE=on" not in out  # NOVICE has its own setting
+
+
+def test_command_line_validates_every_course(tmp_path, monkeypatch, capsys):
+    root = build_novice(tmp_path)
+    monkeypatch.setattr(course, "COURSES_DIR", tmp_path)
+    monkeypatch.setattr(course.catalogue, "load", lambda: type("C", (), {"questions": NOVICE_QUESTIONS})())
+    assert course.main([]) == 0
+    out = capsys.readouterr().out
+    assert "BASE: 2 parts | 3 modules | 3 lessons | 3 practice steps | 3 concepts | 0 problems" in out
+    assert "NOVICE: 2 parts | 2 modules | 2 lessons | 2 practice steps | 2 concepts | 0 problems" in out
+    (root / "delta" / "d1.fr.md").unlink()
+    assert course.main([]) == 1
+    assert "delta/d1.fr.md: missing" in capsys.readouterr().out
+
+
+def test_base_can_be_fully_german_before_novice_is(monkeypatch):
+    monkeypatch.setenv("COURSE_DE", "on")
+    assert course.main([]) == 0
 
 
 def test_app_refuses_to_start_on_a_broken_course(tmp_path, monkeypatch):
@@ -714,6 +735,17 @@ def test_app_refuses_to_start_on_a_broken_course(tmp_path, monkeypatch):
     (broken / "alpha" / "a1.fr.md").unlink()
     monkeypatch.setattr(course, "COURSES_DIR", tmp_path)
     with pytest.raises(course.CourseError, match="a1.fr.md: missing"), TestClient(app):
+        pass
+
+
+def test_app_refuses_to_start_on_a_broken_novice_course(monkeypatch):
+    """It is validated like BASE, though no page shows it yet."""
+    from starlette.testclient import TestClient
+
+    from app.main import app
+
+    monkeypatch.setenv("COURSE_NOVICE_DE", "on")  # no German page exists yet
+    with pytest.raises(course.CourseError, match="COURSE_NOVICE_DE=on: German is missing"), TestClient(app):
         pass
 
 
@@ -762,3 +794,157 @@ def test_pages_notes_and_images_come_from_the_courses_own_directory(tmp_path):
     assert course.answer_note(loaded, practice, "fr") == "<p>Parce que.</p>\n"
     assert course.answer_note(loaded, practice, "de") is None
     assert course.note_untranslated(loaded, practice, "de")
+
+
+# --- a course that extends another (specs/LEARN-NOVICE.md §2.1) ------------------
+
+# The fixture catalogue has two questions NOVICE adds: 57 in section 1, 600 in
+# section 3. The three BASE ones are tagged `novice` too, as in the real one.
+NOVICE_QUESTIONS = [*QUESTIONS, mcq(600, ["novice", "harec"], "3.1", kind="open")]
+
+NOVICE_CURRICULUM = {
+    "cert": "novice",
+    "extends": "base",
+    "parts": [
+        {
+            "slug": "technique",
+            "title": {"fr": "Techniques"},
+            "modules": [
+                {
+                    "slug": "delta",
+                    "title": {"fr": "Delta"},
+                    "steps": [
+                        {"lesson": "d1", "introduces": ["v"], "requires": ["x", "z"]},
+                        {"practice": 57, "requires": ["v", "y"]},
+                        "learn-more",
+                    ],
+                },
+            ],
+        },
+        {
+            "slug": "reglementation",
+            "title": {"fr": "Réglementation"},
+            "modules": [
+                {
+                    "slug": "epsilon",
+                    "title": {"fr": "Epsilon"},
+                    "steps": [
+                        {"lesson": "e1", "introduces": ["w"], "requires": ["v"]},
+                        {"practice": 600, "requires": ["w"]},
+                        "learn-more",
+                    ],
+                },
+            ],
+        },
+    ],
+}
+
+
+@pytest.fixture
+def novice_curriculum() -> dict:
+    return copy.deepcopy(NOVICE_CURRICULUM)
+
+
+def build_novice(courses: pathlib.Path, curriculum: dict = NOVICE_CURRICULUM) -> pathlib.Path:
+    """The fixture NOVICE course under `courses`, next to the BASE one it extends."""
+    build(courses / "base")
+    root = courses / "novice"
+    for m in modules(curriculum):
+        (root / m["slug"]).mkdir(parents=True)
+        for page in [s["lesson"] for s in m["steps"] if "lesson" in s]:
+            (root / m["slug"] / f"{page}.fr.md").write_text(LESSON)
+        (root / m["slug"] / "en-savoir-plus.fr.md").write_text(LEARN_MORE)
+    (root / "curriculum.yaml").write_text(yaml.safe_dump(curriculum, allow_unicode=True))
+    return root
+
+
+def novice_problems(root: pathlib.Path) -> list[str]:
+    return course.validate(root, NOVICE_QUESTIONS, cert="novice")
+
+
+def test_an_extending_course_builds_on_the_concepts_of_the_other(tmp_path):
+    assert novice_problems(build_novice(tmp_path)) == []
+
+
+def test_an_extending_course_still_has_its_own_order(tmp_path, novice_curriculum):
+    steps(novice_curriculum, 0)[1]["requires"] = ["x", "w"]
+    steps(novice_curriculum, 1)[1]["requires"] = ["w", "ghost"]
+    assert novice_problems(build_novice(tmp_path, novice_curriculum)) == [
+        "practice q57 (module delta): requires 'w', which is only introduced later (lesson e1)",
+        "practice q600 (module epsilon): requires 'ghost', which no lesson introduces",
+    ]
+
+
+def test_an_extending_course_covers_only_the_questions_it_adds(tmp_path, novice_curriculum):
+    steps(novice_curriculum, 0)[1]["practice"] = 2
+    steps(novice_curriculum, 1)[1]["practice"] = 57
+    assert novice_problems(build_novice(tmp_path, novice_curriculum)) == [
+        "question 600 (NOVICE, section 3.x) has no practice step in part reglementation",
+        "practice q2 (module delta): question belongs to the BASE course",
+        "practice q57 (module epsilon): question is in section 1.1, not 3.x (part reglementation)",
+    ]
+
+
+def test_slugs_and_concepts_are_unique_across_both_courses(tmp_path, novice_curriculum):
+    """Progress and awards are stored by slug alone, with no certificate."""
+    modules(novice_curriculum)[0]["slug"] = "alpha"
+    steps(novice_curriculum, 0)[0]["lesson"] = "b1"
+    steps(novice_curriculum, 1)[0]["introduces"] = ["w", "z"]
+    assert novice_problems(build_novice(tmp_path, novice_curriculum)) == [
+        "module slug 'alpha' is already used by the BASE course",
+        "lesson slug 'b1' is already used by the BASE course",
+        "concept 'z' (lesson e1) is already introduced by the BASE course (lesson g1)",
+    ]
+
+
+@pytest.mark.parametrize("parent", ["novice", "harec", "bases", None, ["base"]])
+def test_extends_names_the_course_of_a_lower_certificate(tmp_path, novice_curriculum, parent):
+    novice_curriculum["extends"] = parent
+    found = novice_problems(build_novice(tmp_path, novice_curriculum))
+    assert any("extends must be the course of a lower certificate" in p for p in found), found
+
+
+def test_an_extending_course_needs_a_sound_one_to_build_on(tmp_path):
+    root = build_novice(tmp_path)
+    (tmp_path / "base" / "alpha" / "a1.fr.md").unlink()
+    assert novice_problems(root) == ["curriculum.yaml: extends 'base', which does not validate (1 problem)"]
+
+
+def test_lessons_to_review_reach_into_the_extended_course(tmp_path):
+    loaded = course.load(build_novice(tmp_path), NOVICE_QUESTIONS, cert="novice")
+    q57 = loaded.steps[1]
+    assert [(s.cert, s.slug) for s in loaded.review_lessons(q57)] == [("base", "b1"), ("novice", "d1")]
+    assert [s.slug for s in loaded.missing_lessons(q57, {"b1"})] == ["d1"]
+    # Everything else about the course stays its own.
+    assert {s.cert for s in loaded.steps} == {"novice"}
+    assert loaded.next_up(set()) == loaded.steps[0] and loaded.preceding(loaded.steps[0]) is None
+
+
+def test_each_course_has_its_own_german_setting(tmp_path, monkeypatch):
+    root = build_novice(tmp_path)
+    german_ok(tmp_path / "base")
+    monkeypatch.setenv("COURSE_DE", "on")
+    loaded = course.load(root, NOVICE_QUESTIONS, cert="novice")
+    assert (loaded.de, loaded.extends and loaded.extends.de) == ("off", "on")
+
+    monkeypatch.setenv("COURSE_NOVICE_DE", "on")
+    assert "COURSE_NOVICE_DE=on: German is missing: part technique: title.de" in novice_problems(root)
+    assert course.validate(tmp_path / "base", QUESTIONS) == []
+    monkeypatch.setenv("COURSE_NOVICE_DE", "yes")
+    assert novice_problems(root) == ["COURSE_NOVICE_DE must be one of off, preview, on, got 'yes'"]
+
+
+def test_real_novice_course_covers_the_questions_novice_adds():
+    """The counts of LEARN-NOVICE §1.1 and §3."""
+    cat = load_catalogue()
+    loaded = course.load(cert="novice")
+    assert loaded.extends and loaded.extends.cert == "base"
+    for part, section, n in (("technique", "1", 120), ("reglementation", "3", 26), ("procedures", "2", 12)):
+        expected = {q["id"] for q in cat.filter("novice", section) if "base" not in q["tags"]}
+        assert len(expected) == n
+        practised = [s.question_id or 0 for s in loaded.only(part).steps if s.kind == "practice"]
+        assert sorted(practised) == sorted(expected), part
+    assert [p.slug for p in loaded.parts] == ["technique", "reglementation", "procedures"]
+    assert len(loaded.modules) == 18
+    kinds = [s.kind for s in loaded.steps]
+    assert [kinds.count(k) for k in ("lesson", "practice", "learn-more")] == [87, 158, 18]

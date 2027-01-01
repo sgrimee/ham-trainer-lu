@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     # The German course's setting for the next deployment (specs/LEARN-DE.md
     # §2.2): `preview` while it is being translated, `on` from its release.
+    # It is BASE's alone: NOVICE has no German yet, so COURSE_NOVICE_DE stays unset.
     env:
       COURSE_DE: preview
     steps:

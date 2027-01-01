@@ -5,7 +5,7 @@ course to the NOVICE exam. Everything those plans settled still holds
 (steps, concept graph, retry until correct, one idea per lesson, official /
 near / wrong); this plan covers only what NOVICE changes.
 
-Status: **plan agreed 2027-01-01** (§7), nothing built. §3's tables were checked by script
+Status: **plan agreed 2027-01-01** (§7); phase 1 (structure) is built, no prose yet. §3's tables were checked by script
 against `data/questions.jsonl` and the BASE curriculum: every question is
 placed once, in its own part, and no concept is required before it is
 introduced.
@@ -443,7 +443,7 @@ decide whether the prompt needs notes.
 - **Release gate**: `COURSE_NOVICE` (`off`, `on`), default `off`, so modules
   can be merged before the course is complete.
 - **German**: `COURSE_DE` applies per course; NOVICE gets its own setting,
-  or BASE's `on` would demand all NOVICE German at once.
+  `COURSE_NOVICE_DE`, or BASE's `on` would demand all NOVICE German at once.
 - **`scripts/course_pdf.py`**, `course_tools.py`: a `--cert` option.
 - **Skill** `course-module`: paths, the NOVICE reader, a reference file on
   calculation lessons.
@@ -452,7 +452,9 @@ decide whether the prompt needs notes.
 
 1. **Structure.** `extends`, the validator, `curriculum.yaml` from §3, stub
    lessons with a `Plan :` line that carries the §1.3 cases, the answer
-   limit. Settle the *check* row. Review before any prose.
+   limit. Settle the *check* row. Review before any prose. Until phase 2 the
+   application validates NOVICE at startup but does not serve it (`SERVED` in
+   `app/course.py`).
 2. **Application.** The rest of §5, final training included, behind
    `COURSE_NOVICE=off`. Tests: BASE
    progress and badges unchanged, cross-course "Revoir" links, coverage and

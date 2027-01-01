@@ -1,0 +1,687 @@
+# The NOVICE course: the 158 questions NOVICE adds to BASE, as parts, modules,
+# steps and concepts (specs/LEARN-NOVICE.md §2.1, §3).
+#
+# `extends: base`: a step may require any concept of ../base/curriculum.yaml,
+# and nothing of BASE is taught again. Module slugs, lesson slugs and concepts
+# are unique across both files, because progress is stored by them alone. Every
+# part's practice steps are exactly the questions of its catalogue section
+# tagged `novice` and not `base`.
+# `uv run python -m app.course` validates both; `--report` helps review them.
+cert: novice
+extends: base
+parts:
+  - slug: technique
+    title: {fr: "Techniques"}
+    modules:
+      - slug: ohm-et-alternatif
+        title: {fr: "Ohm, puissance et courant alternatif"}
+        steps:
+          - lesson: boite-a-outils
+            introduces: [formula-tools]
+            requires: [ohms-law, power-formula, si-prefixes]
+          - lesson: chute-de-tension
+            introduces: [voltage-drop]
+            requires: [ohms-law]
+          - practice: 7
+            requires: [voltage-drop]
+          - lesson: puissance-et-resistance
+            introduces: [power-from-resistance]
+            requires: [formula-tools, power-formula]
+          - lesson: puissance-maximale
+            introduces: [power-rating]
+            requires: [power-from-resistance]
+          - practice: 13
+            requires: [power-rating, power-from-resistance, si-prefixes]
+          - practice: 77
+            requires: [power-rating, power-from-resistance, si-prefixes]
+          - practice: 76
+            requires: [power-rating, power-from-resistance, si-prefixes]
+          - lesson: la-sinusoide
+            introduces: [sine-wave-parts]
+            requires: [alternating-current, frequency]
+          - practice: 66
+            requires: [sine-wave-parts]
+          - lesson: valeur-efficace
+            introduces: [rms-value, peak-value]
+            requires: [sine-wave-parts, power]
+          - practice: 64
+            requires: [rms-value, peak-value, formula-tools]
+          - practice: 393
+            requires: [rms-value, ac-dc-setting]
+          - lesson: antenne-fictive
+            introduces: [dummy-load]
+            requires: [power-from-resistance, rms-value, impedance]
+          - practice: 407
+            requires: [dummy-load]
+          - practice: 408
+            requires: [dummy-load]
+          - practice: 72
+            requires: [dummy-load, rms-value, power-from-resistance]
+          - practice: 74
+            requires: [dummy-load, rms-value, power-from-resistance]
+          - practice: 73
+            requires: [dummy-load, rms-value, power-from-resistance]
+          - practice: 75
+            requires: [dummy-load, rms-value, power-from-resistance]
+          - learn-more
+
+      - slug: circuits-de-resistances
+        title: {fr: "Circuits de résistances"}
+        steps:
+          - lesson: resistances-en-serie
+            introduces: [series-resistors]
+            requires: [series-connection, voltage-drop]
+          - practice: 12
+            requires: [series-resistors, si-prefixes]
+          - practice: 11
+            requires: [series-resistors, si-prefixes]
+          - practice: 21
+            requires: [series-resistors, si-prefixes]
+          - practice: 22
+            requires: [series-resistors, si-prefixes]
+          - lesson: resistance-chutrice
+            introduces: [dropper-resistor]
+            requires: [series-resistors, power-formula]
+          - practice: 32
+            requires: [dropper-resistor]
+          - lesson: loi-des-noeuds
+            introduces: [current-law]
+            requires: [current]
+          - practice: 31
+            requires: [current-law, si-prefixes]
+          - practice: 14
+            requires: [current-law, si-prefixes]
+          - lesson: resistances-en-parallele
+            introduces: [parallel-resistors]
+            requires: [parallel-connection, current-law, formula-tools]
+          - practice: 20
+            requires: [parallel-resistors, si-prefixes]
+          - practice: 23
+            requires: [parallel-resistors, si-prefixes]
+          - lesson: code-des-couleurs
+            introduces: [resistor-colour-code]
+            requires: [resistance, si-prefixes]
+          - practice: 27
+            requires: [resistor-colour-code]
+          - practice: 26
+            requires: [resistor-colour-code]
+          - practice: 28
+            requires: [resistor-colour-code]
+          - practice: 29
+            requires: [resistor-colour-code]
+          - learn-more
+
+      - slug: materiaux-et-accus
+        title: {fr: "Matériaux et accus"}
+        steps:
+          - lesson: section-et-resistivite
+            introduces: [resistivity]
+            requires: [wire-resistance]
+          - practice: 10
+            requires: [resistivity, wire-resistance]
+          - practice: 24
+            requires: [resistivity, wire-resistance]
+          - lesson: semi-conducteurs
+            introduces: [semiconductor]
+            requires: [conductor, insulator]
+          - practice: 9
+            requires: [semiconductor]
+          - practice: 8
+            requires: [semiconductor]
+          - lesson: capacite-d-un-accu
+            introduces: [amp-hour]
+            requires: [battery, series-connection, parallel-connection]
+          - practice: 109
+            requires: [amp-hour, battery]
+          - practice: 110
+            requires: [amp-hour, battery]
+          - learn-more
+
+      - slug: condensateurs-et-bobines
+        title: {fr: "Condensateurs et bobines"}
+        steps:
+          - lesson: condensateur
+            introduces: [capacitor, capacitance]
+            requires: [charge, voltage, insulator]
+          - practice: 30
+            requires: [capacitance, capacitor]
+          - practice: 113
+            requires: [capacitance, capacitor]
+          - lesson: condensateurs-polarises
+            introduces: [polarised-capacitor]
+            requires: [capacitor]
+          - practice: 115
+            requires: [polarised-capacitor]
+          - lesson: associer-des-condensateurs
+            introduces: [capacitor-networks]
+            requires: [capacitor, series-resistors, parallel-resistors]
+          - practice: 19
+            requires: [capacitor-networks, si-prefixes]
+          - practice: 114
+            requires: [capacitor-networks, si-prefixes]
+          - practice: 18
+            requires: [capacitor-networks, si-prefixes]
+          - lesson: bobine
+            introduces: [inductor, inductance]
+            requires: [current, magnetic-field]
+          - practice: 120
+            requires: [inductance, inductor]
+          - practice: 121
+            requires: [inductance, inductor]
+          - lesson: associer-des-bobines
+            introduces: [inductor-networks]
+            requires: [inductor, series-resistors, parallel-resistors]
+          - practice: 122
+            requires: [inductor-networks, si-prefixes]
+          - practice: 123
+            requires: [inductor-networks, si-prefixes]
+          - practice: 119
+            requires: [inductor-networks, si-prefixes]
+          - lesson: boucle-bifilaire
+            introduces: [bifilar-winding]
+            requires: [inductor, magnetic-field]
+          - practice: 52
+            requires: [bifilar-winding]
+          - learn-more
+
+      - slug: composants
+        title: {fr: "Diodes, transistors et filtres"}
+        steps:
+          - lesson: transformateur
+            introduces: [transformer]
+            requires: [inductor, alternating-current, voltage]
+          - practice: 126
+            requires: [transformer]
+          - lesson: diode
+            introduces: [diode, rectification]
+            requires: [semiconductor, alternating-current, direct-current]
+          - practice: 138
+            requires: [diode, rectification]
+          - lesson: led-et-zener
+            introduces: [led, zener]
+            requires: [diode]
+          - practice: 139
+            requires: [led, zener]
+          - practice: 140
+            requires: [led, zener]
+          - lesson: associer-des-diodes
+            introduces: [diode-networks]
+            requires: [diode, series-connection, parallel-connection]
+          - practice: 142
+            requires: [diode-networks]
+          - practice: 141
+            requires: [diode-networks]
+          - lesson: transistor
+            introduces: [transistor, oscillator]
+            requires: [semiconductor, current]
+          - practice: 137
+            requires: [transistor, oscillator]
+          - lesson: filtre
+            introduces: [filter, filter-types]
+            requires: [capacitor, inductor, frequency]
+          - practice: 136
+            requires: [filter]
+          - lesson: filtre-en-pi
+            introduces: [pi-filter, t-filter]
+            requires: [filter-types]
+          - practice: 293
+            requires: [pi-filter]
+          - learn-more
+
+      - slug: signaux
+        title: {fr: "Signaux et harmoniques"}
+        steps:
+          - lesson: calculer-lambda
+            introduces: [wavelength-calculation]
+            requires: [wavelength-frequency-relation, formula-tools]
+          - practice: 59
+            requires: [wavelength-calculation]
+          - practice: 60
+            requires: [wavelength-calculation]
+          - practice: 61
+            requires: [wavelength-calculation]
+          - practice: 63
+            requires: [wavelength-calculation]
+          - lesson: champs-croises
+            introduces: [crossed-fields]
+            requires: [electric-field, magnetic-field]
+          - practice: 57
+            requires: [crossed-fields]
+          - lesson: bf-et-hf
+            introduces: [audio-range]
+            requires: [frequency]
+          - practice: 62
+            requires: [audio-range]
+          - lesson: harmoniques
+            introduces: [harmonics]
+            requires: [frequency, sine-wave-parts]
+          - practice: 79
+            requires: [harmonics]
+          - practice: 78
+            requires: [harmonics]
+          - lesson: distorsion
+            introduces: [distortion-factor]
+            requires: [harmonics, audio-range]
+          - practice: 80
+            requires: [distortion-factor]
+          - learn-more
+
+      - slug: modulation-en-chiffres
+        title: {fr: "La modulation en chiffres"}
+        steps:
+          - lesson: enveloppe-am
+            introduces: [am-envelope]
+            requires: [amplitude-modulation, audio-range, sideband]
+          - practice: 82
+            requires: [am-envelope, sideband]
+          - practice: 91
+            requires: [am-envelope, sideband]
+          - practice: 94
+            requires: [am-envelope, sideband]
+          - lesson: classes-d-emission
+            introduces: [emission-classes, cw]
+            requires: [amplitude-modulation, frequency-modulation, single-sideband]
+          - lesson: taux-de-modulation
+            introduces: [modulation-index]
+            requires: [am-envelope, emission-classes]
+          - practice: 95
+            requires: [modulation-index]
+          - lesson: deux-tons-en-ssb
+            introduces: [two-tone-ssb]
+            requires: [single-sideband, emission-classes, modulation-index]
+          - practice: 96
+            requires: [two-tone-ssb]
+          - lesson: largeur-de-bande-am-ssb
+            introduces: [am-ssb-bandwidth]
+            requires: [bandwidth, sideband, audio-range, emission-classes]
+          - practice: 84
+            requires: [am-ssb-bandwidth]
+          - practice: 297
+            requires: [am-ssb-bandwidth]
+          - practice: 85
+            requires: [am-ssb-bandwidth]
+          - practice: 296
+            requires: [am-ssb-bandwidth]
+          - practice: 86
+            requires: [fm-bandwidth, am-ssb-bandwidth]
+          - practice: 299
+            requires: [am-ssb-bandwidth, cw]
+          - lesson: derive-de-frequence
+            introduces: [frequency-drift]
+            requires: [frequency-modulation, single-sideband, emission-classes]
+          - practice: 304
+            requires: [frequency-drift]
+          - practice: 313
+            requires: [frequency-drift]
+          - learn-more
+
+      - slug: dimensionner-une-antenne
+        title: {fr: "Dimensionner une antenne"}
+        steps:
+          - lesson: quart-d-onde
+            introduces: [quarter-wave-antenna]
+            requires: [half-wave-dipole, polarization]
+          - practice: 316
+            requires: [quarter-wave-antenna]
+          - practice: 330
+            requires: [quarter-wave-antenna]
+          - practice: 319
+            requires: [quarter-wave-antenna]
+          - lesson: facteur-de-raccourcissement
+            introduces: [shortening-factor]
+            requires: [quarter-wave-antenna, wavelength-calculation]
+          - practice: 322
+            requires: [shortening-factor]
+          - practice: 323
+            requires: [shortening-factor]
+          - lesson: yagi
+            introduces: [yagi-antenna]
+            requires: [directional-antenna, half-wave-dipole, polarization]
+          - practice: 318
+            requires: [yagi-antenna]
+          - practice: 317
+            requires: [yagi-antenna]
+          - lesson: angle-d-ouverture
+            introduces: [beamwidth]
+            requires: [antenna-gain, decibel, yagi-antenna]
+          - practice: 348
+            requires: [beamwidth]
+          - lesson: resonance-sur-harmoniques
+            introduces: [harmonic-resonance]
+            requires: [half-wave-dipole, harmonics, resonant-circuit]
+          - practice: 333
+            requires: [harmonic-resonance]
+          - learn-more
+
+      - slug: puissance-et-adaptation
+        title: {fr: "Puissance rayonnée et adaptation"}
+        steps:
+          - lesson: erp-et-eirp
+            introduces: [erp-eirp]
+            requires: [effective-radiated-power, antenna-gain, half-wave-dipole]
+          - practice: 326
+            requires: [erp-eirp]
+          - practice: 327
+            requires: [erp-eirp]
+          - practice: 324
+            requires: [erp-eirp]
+          - practice: 325
+            requires: [erp-eirp]
+          - lesson: ligne-bifilaire
+            introduces: [twin-lead]
+            requires: [feedline, coaxial-cable, insulator]
+          - practice: 369
+            requires: [twin-lead]
+          - lesson: ondes-stationnaires
+            introduces: [swr]
+            requires: [impedance, feedline]
+          - practice: 397
+            requires: [swr]
+          - lesson: boite-d-accord
+            introduces: [antenna-tuner]
+            requires: [swr, impedance]
+          - practice: 359
+            requires: [antenna-tuner]
+          - lesson: adapter-en-pi-ou-en-t
+            introduces: [matching-networks]
+            requires: [antenna-tuner, pi-filter, t-filter]
+          - practice: 370
+            requires: [matching-networks]
+          - lesson: dipmetre
+            introduces: [dip-meter]
+            requires: [resonant-circuit, capacitor, inductor]
+          - practice: 396
+            requires: [dip-meter]
+          - learn-more
+
+      - slug: ondes-courtes
+        title: {fr: "Les ondes courtes"}
+        steps:
+          - lesson: couches-e-et-f
+            introduces: [ionospheric-layers]
+            requires: [ionosphere, skywave]
+          - practice: 380
+            requires: [ionospheric-layers]
+          - practice: 381
+            requires: [ionospheric-layers]
+          - practice: 373
+            requires: [ionospheric-layers]
+          - lesson: onze-ans
+            introduces: [solar-cycle-length]
+            requires: [solar-cycle]
+          - practice: 386
+            requires: [solar-cycle-length]
+          - lesson: mogel-dellinger
+            introduces: [sudden-ionospheric-disturbance]
+            requires: [ionospheric-layers, solar-cycle]
+          - practice: 374
+            requires: [sudden-ionospheric-disturbance]
+          - lesson: onde-de-sol-et-fading
+            introduces: [ground-wave, fading]
+            requires: [wave, skywave, ionospheric-layers]
+          - practice: 384
+            requires: [ground-wave, fading, ionospheric-layers]
+          - practice: 391
+            requires: [ground-wave, fading, ionospheric-layers]
+          - lesson: rayonnement-abrupt
+            introduces: [nvis]
+            requires: [ionospheric-layers, hf-vhf-uhf]
+          - practice: 409
+            requires: [nvis]
+          - learn-more
+
+      - slug: recepteurs-et-filtres
+        title: {fr: "Récepteurs, filtres et brouillages"}
+        steps:
+          - lesson: deux-recepteurs
+            introduces: [direct-conversion, superheterodyne]
+            requires: [oscillator, filter, audio-range]
+          - practice: 245
+            requires: [direct-conversion, superheterodyne]
+          - lesson: preamplificateur
+            introduces: [preamplifier]
+            requires: [receiver-sensitivity, coaxial-cable, transistor]
+          - practice: 274
+            requires: [preamplifier]
+          - lesson: harmoniques-genantes
+            introduces: [harmonic-interference]
+            requires: [harmonics, interference]
+          - practice: 412
+            requires: [harmonic-interference, superheterodyne]
+          - lesson: filtre-a-l-emetteur
+            introduces: [transmitter-filters]
+            requires: [filter-types, harmonic-interference]
+          - practice: 283
+            requires: [transmitter-filters]
+          - practice: 424
+            requires: [transmitter-filters]
+          - lesson: saturation
+            introduces: [receiver-overload]
+            requires: [interference, preamplifier, filter-types]
+          - practice: 416
+            requires: [receiver-overload, filter-types]
+          - practice: 417
+            requires: [receiver-overload, filter-types]
+          - practice: 284
+            requires: [receiver-overload, filter-types]
+          - lesson: filtre-secteur
+            introduces: [mains-filter]
+            requires: [interference, mains-supply, filter-types]
+          - practice: 420
+            requires: [mains-filter]
+          - lesson: choisir-le-remede
+            introduces: [remedy-choice]
+            requires: [transmitter-filters, receiver-overload, mains-filter, interference-remedies, antenna-tuner]
+          - practice: 418
+            requires: [remedy-choice]
+          - practice: 422
+            requires: [remedy-choice]
+          - lesson: television-par-cable
+            introduces: [cable-tv-leakage]
+            requires: [interference, amateur-bands]
+          - practice: 414
+            requires: [cable-tv-leakage]
+          - learn-more
+
+      - slug: raccordement-et-protection
+        title: {fr: "Raccordement et protection"}
+        steps:
+          - lesson: fusible
+            introduces: [fuse]
+            requires: [electric-shock, current]
+          - practice: 410
+            requires: [fuse]
+          - lesson: phase-neutre-terre
+            introduces: [mains-conductors]
+            requires: [protective-earth, mains-supply]
+          - practice: 430
+            requires: [mains-conductors]
+          - practice: 429
+            requires: [mains-conductors]
+          - practice: 431
+            requires: [mains-conductors]
+          - lesson: double-isolation
+            introduces: [class-two]
+            requires: [mains-conductors, insulator]
+          - practice: 428
+            requires: [class-two]
+          - lesson: conducteur-de-foudre
+            introduces: [lightning-conductor]
+            requires: [lightning-protection-system, conductor]
+          - practice: 437
+            requires: [lightning-conductor]
+          - practice: 438
+            requires: [lightning-conductor]
+          - learn-more
+
+  - slug: reglementation
+    title: {fr: "Réglementation"}
+    modules:
+      - slug: uit-cept-iaru
+        title: {fr: "UIT, CEPT, IARU"}
+        steps:
+          - lesson: uit-r
+            introduces: [itu-r]
+            requires: [itu, spectrum-management]
+          - practice: 478
+            requires: [itu-r]
+          - lesson: definitions-de-l-uit
+            introduces: [amateur-service]
+            requires: [itu, licence]
+          - practice: 483
+            requires: [amateur-service]
+          - practice: 485
+            requires: [amateur-service]
+          - practice: 484
+            requires: [amateur-service]
+          - practice: 486
+            requires: [amateur-service]
+          - lesson: la-cept
+            introduces: [cept]
+            requires: [itu]
+          - practice: 488
+            requires: [cept]
+          - practice: 487
+            requires: [cept]
+          - lesson: l-iaru
+            introduces: [iaru]
+            requires: [itu]
+          - practice: 482
+            requires: [iaru]
+          - practice: 479
+            requires: [iaru]
+          - practice: 480
+            requires: [iaru]
+          - practice: 481
+            requires: [iaru]
+          - learn-more
+
+      - slug: le-certificat-novice
+        title: {fr: "Ce que permet chaque certificat"}
+        steps:
+          - lesson: novice-droits-et-limites
+            introduces: [novice-privileges]
+            requires: [certificate-classes, power-limits, amateur-bands]
+          - practice: 498
+            requires: [novice-privileges]
+          - practice: 493
+            requires: [novice-privileges]
+          - lesson: base-et-harec-compares
+            introduces: [class-comparison]
+            requires: [novice-privileges]
+          - practice: 494
+            requires: [class-comparison]
+          - practice: 496
+            requires: [class-comparison]
+          - practice: 492
+            requires: [class-comparison]
+          - practice: 497
+            requires: [class-comparison]
+          - lesson: les-normes-de-la-cept
+            introduces: [certificate-standards]
+            requires: [cept, certificate-classes]
+          - practice: 491
+            requires: [certificate-standards]
+          - learn-more
+
+      - slug: autorisations
+        title: {fr: "À l'étranger, en club, chez soi"}
+        steps:
+          - lesson: novice-a-l-etranger
+            introduces: [cept-licence]
+            requires: [cept, base-abroad, certificate-standards]
+          - practice: 501
+            requires: [cept-licence]
+          - practice: 502
+            requires: [cept-licence]
+          - lesson: environnement
+            introduces: [environment-permit]
+            requires: [power, feedline, novice-privileges]
+          - practice: 503
+            requires: [environment-permit]
+          - practice: 504
+            requires: [environment-permit]
+          - lesson: station-de-groupe-en-detail
+            introduces: [group-station-rules]
+            requires: [group-licence, cept-licence]
+          - practice: 506
+            requires: [group-station-rules]
+          - practice: 507
+            requires: [group-station-rules]
+          - practice: 508
+            requires: [group-station-rules]
+          - lesson: balises-et-relais
+            introduces: [beacon-repeater]
+            requires: [iaru, licence]
+          - practice: 509
+            requires: [beacon-repeater]
+          - learn-more
+
+  - slug: procedures
+    title: {fr: "Règles et procédures d'exploitation"}
+    modules:
+      - slug: indicatif-en-detail
+        title: {fr: "L'indicatif en détail"}
+        steps:
+          - lesson: anatomie-de-l-indicatif
+            introduces: [callsign-structure]
+            requires: [callsign]
+          - practice: 454
+            requires: [callsign-structure]
+          - practice: 455
+            requires: [callsign-structure]
+          - lesson: adjonctions-et-club
+            introduces: [callsign-additions]
+            requires: [callsign-suffixes, group-licence]
+          - practice: 457
+            requires: [callsign-additions]
+          - practice: 458
+            requires: [callsign-additions]
+          - learn-more
+
+      - slug: partager-les-bandes
+        title: {fr: "Partager les bandes"}
+        steps:
+          - lesson: article-5
+            introduces: [rr-article-5]
+            requires: [band-allocation]
+          - practice: 463
+            requires: [rr-article-5]
+          - lesson: primaire-et-secondaire
+            introduces: [primary-secondary]
+            requires: [band-allocation, interference]
+          - practice: 475
+            requires: [primary-secondary]
+          - practice: 474
+            requires: [primary-secondary]
+          - lesson: bandes-primaires
+            introduces: [primary-hf-bands]
+            requires: [primary-secondary, amateur-bands]
+          - practice: 465
+            requires: [primary-hf-bands]
+          - lesson: choisir-sa-frequence
+            introduces: [dynamic-frequency]
+            requires: [interference, band-allocation]
+          - practice: 473
+            requires: [dynamic-frequency]
+          - learn-more
+
+      - slug: secret-journal-crise
+        title: {fr: "Secret, journal, crise"}
+        steps:
+          - lesson: secret-des-telecommunications
+            introduces: [secrecy]
+            requires: [amateur-to-amateur, prohibitions]
+          - practice: 470
+            requires: [secrecy]
+          - lesson: journal-de-trafic
+            introduces: [logbook]
+            requires: [callsign, emission-classes, frequency-band]
+          - practice: 472
+            requires: [logbook]
+          - lesson: pouvoirs-de-l-etat
+            introduces: [emergency-powers]
+            requires: [minister, distress-signals]
+          - practice: 453
+            requires: [emergency-powers]
+          - learn-more

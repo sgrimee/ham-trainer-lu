@@ -10,6 +10,7 @@ from starlette.testclient import TestClient
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
+from app import catalogue
 from app import course as course_module
 from app.main import app
 from app.store import Store
@@ -22,7 +23,7 @@ from app.web import cat, get_llm_grader, get_store
 # fresh, as does one that fails validation.
 _REAL_COURSES_DIR = course_module.COURSES_DIR
 _load = course_module.load
-_loaded: dict[tuple[str, bool, str], course_module.Course] = {}
+_loaded: dict[tuple, course_module.Course] = {}
 
 
 def _load_once(
@@ -36,7 +37,9 @@ def _load_once(
         questions is not None and questions is not cat.questions
     ):
         return _load(course_dir, questions, de, cert=cert)
-    key = (cert, questions is None, de if de is not None else course_module.de_setting())
+    # The other settings count too: a course holds the one it extends.
+    settings = tuple(course_module.de_setting(c) for c in course_module.CERTS)
+    key = (cert, questions is None, de, settings)
     if key not in _loaded:
         _loaded[key] = _load(course_dir, questions, de, cert=cert)
     return _loaded[key]
@@ -50,7 +53,8 @@ def _no_course_de(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests must not depend on the developer's local .env for COURSE_DE
     either: the fixture courses are French-only, so `on` would fail them.
     A test that wants a mode sets it itself."""
-    monkeypatch.delenv("COURSE_DE", raising=False)
+    for cert in catalogue.TAGS:
+        monkeypatch.delenv(course_module.de_variable(cert), raising=False)
 
 
 @pytest.fixture

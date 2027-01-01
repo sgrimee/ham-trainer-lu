@@ -137,6 +137,9 @@ offers German, and refused before (all settings). `python -m app.course
 --report` lists what German still lacks (pages, titles, notes), so progress
 is visible and `on` can be tried before it is set.
 
+`COURSE_DE` is the BASE course's setting; every other course has its own
+(`COURSE_NOVICE_DE`, `LEARN-NOVICE.md` §5).
+
 The validator reads `COURSE_DE` like the app (default `off`), and
 `python -m app.course --de on` overrides it. The test suite and CI run it
 with the setting the next deployment uses: `preview` during phase 3, `on`
