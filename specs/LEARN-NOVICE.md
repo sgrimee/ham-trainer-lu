@@ -414,7 +414,7 @@ mistake; `official_wordings.yaml` gets the guide's wording for the rows of
 §1.3. The 26 regulation questions have theirs (`NOVICE_REGULATION` in
 `tests/grading_fixtures.py`, `mise run eval-grader --set novice-regulation`;
 issue #81); of the 12 procedure questions only 465 has any (issue #82).
-`mise run eval-grader --set all` must pass before release. It costs a few
+`mise run eval-grader` must pass before release. It costs a few
 cents and needs the key.
 
 Main risk: 485 and 486 ("Station du service d'amateur") and 470 are legal
