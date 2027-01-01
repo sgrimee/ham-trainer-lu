@@ -86,7 +86,7 @@ def get_course(request: Request, cert: str) -> course_module.Course:
     """The course a `/learn/{cert}/...` address names; 404 if there is none."""
     course = request.app.state.courses.get(cert)
     if course is None:
-        raise not_found("course")
+        raise not_found("no such course")
     return course
 
 
