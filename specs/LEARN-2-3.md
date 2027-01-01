@@ -576,7 +576,8 @@ Small, and all driven by §2 and §4:
 
 - **`app/course.py`**: the `parts` level; per-part coverage (§2.3); practice
   steps may be open questions (check 5 no longer requires `mcq`); `--report`
-  grouped by part. `CERT` stays a constant, `PART` goes.
+  grouped by part. `PART` goes; the certificate belongs to the course
+  object (`LEARN-NOVICE.md` §5).
 - **Grading**: the course calls the trainer's grader (`app/grader.py`)
   through the same seam and cache; the grader is created once at startup and
   shared by both apps. The grading prompt and response gain the near

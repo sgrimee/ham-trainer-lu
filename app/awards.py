@@ -17,8 +17,6 @@ XP_FIRST_TRY = 10  # a practice step completed with no wrong option, or on the f
 XP_MODULE = 50  # every step of a module, its learn-more included
 
 FIRST_LESSON = "premiere-lecon"
-COURSE_DONE = "base"  # every part (specs/LEARN-2-3.md §6)
-PART_PREFIX = "base-"  # + part slug; "base-technique" is the ref part 1 always had
 
 
 @dataclass(frozen=True)
@@ -32,8 +30,14 @@ def module_ref(slug: str) -> str:
     return f"module:{slug}"
 
 
-def part_ref(slug: str) -> str:
-    return f"{PART_PREFIX}{slug}"
+def part_ref(course: Course, slug: str) -> str:
+    """ "base-technique" is the ref part 1 always had."""
+    return f"{course.cert}-{slug}"
+
+
+def course_ref(course: Course) -> str:
+    """Every part done: "base" (specs/LEARN-2-3.md §6)."""
+    return course.cert
 
 
 def badges(course: Course) -> list[str]:
@@ -41,8 +45,8 @@ def badges(course: Course) -> list[str]:
     then the part itself."""
     out = [FIRST_LESSON]
     for part in course.parts:
-        out += [*(module_ref(m.slug) for m in part.modules), part_ref(part.slug)]
-    return [*out, COURSE_DONE]
+        out += [*(module_ref(m.slug) for m in part.modules), part_ref(course, part.slug)]
+    return [*out, course_ref(course)]
 
 
 def earned(course: Course, step: Step, completed: set[str], first_try: bool) -> list[Award]:
@@ -59,7 +63,7 @@ def earned(course: Course, step: Step, completed: set[str], first_try: bool) -> 
         out += [Award("xp", module_ref(module.slug), XP_MODULE), Award("badge", module_ref(module.slug))]
     part = course.part(step.part)
     if part is not None and all(s.id in completed for m in part.modules for s in m.steps):
-        out.append(Award("badge", part_ref(part.slug)))
+        out.append(Award("badge", part_ref(course, part.slug)))
     if all(s.id in completed for s in course.steps):
-        out.append(Award("badge", COURSE_DONE))
+        out.append(Award("badge", course_ref(course)))
     return out

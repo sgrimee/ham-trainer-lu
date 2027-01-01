@@ -162,7 +162,7 @@ def test_admin_landing_page_links_to_learners(client, with_password):
 
 
 def test_progress_shows_steps_and_completed_modules(client, store: Store):
-    course = client.app.state.course
+    course = client.app.state.courses["base"]
     first, second = course.modules[0], course.modules[1]
     ada = store.create_account("Ada")
     store.create_account("Bob")
@@ -183,7 +183,7 @@ def test_progress_shows_steps_and_completed_modules(client, store: Store):
 
 
 def test_progress_lists_the_furthest_along_first(client, store: Store):
-    course = client.app.state.course
+    course = client.app.state.courses["base"]
     store.create_account("Ada")
     bob = store.create_account("Bob")
     cleo = store.create_account("Cleo")
@@ -195,7 +195,7 @@ def test_progress_lists_the_furthest_along_first(client, store: Store):
 
 
 def test_landing_leaderboard_ranks_learners_past_zero(client, store: Store):
-    course = client.app.state.course
+    course = client.app.state.courses["base"]
     assert "race-lane" not in client.get("/").text
     ada = store.create_account("Ada")
     bob = store.create_account("Bob")

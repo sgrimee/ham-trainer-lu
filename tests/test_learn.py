@@ -13,6 +13,7 @@ import re
 import shutil
 import sys
 import threading
+from dataclasses import replace
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
@@ -23,10 +24,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app import awards
 from app import course as course_module
 from app.store import Store
-from app.web import COURSE_PREFIX, LEARNER_COOKIE, PREFS_COOKIE, cat
+from app.web import LEARNER_COOKIE, PREFS_COOKIE, cat
 
 COURSE = course_module.load(questions=cat.questions)
-REAL_COURSE_DIR = course_module.COURSE_DIR
+COURSE_PREFIX = "/learn/base"  # written out: BASE addresses must never change
 
 
 def module(slug: str) -> course_module.Module:
@@ -102,7 +103,7 @@ def build_german(d: pathlib.Path, slugs, notes: bool) -> None:
     copied, its title prefixed "DE", so tests do not depend on the real
     translation's progress."""
     shutil.copytree(
-        REAL_COURSE_DIR, d, ignore=shutil.ignore_patterns("*.de.md", course_module.NOTES_DE_OMITTED)
+        COURSE.directory, d, ignore=shutil.ignore_patterns("*.de.md", course_module.NOTES_DE_OMITTED)
     )
     cur = course_module._yaml_load((d / "curriculum.yaml").read_text())
     for part in cur["parts"]:
@@ -150,7 +151,7 @@ def german(tmp_path, monkeypatch, german_variants):
     # Restored by hand, not by monkeypatch: whether the lifespan has put a
     # course there yet, or the client has torn down first, depends on the test
     # and on pytest's fixture order, and monkeypatch's undo assumes neither.
-    original = getattr(main.app.state, "course", None)
+    original = getattr(main.app.state, "courses", None)
 
     def make(slugs, mode: str, notes: bool = True, private: bool = False) -> pathlib.Path:
         if private:
@@ -168,16 +169,16 @@ def german(tmp_path, monkeypatch, german_variants):
             if (*key, mode) not in courses:
                 courses[(*key, mode)] = course_module.load(d, cat.questions, mode)
             course = courses[(*key, mode)]
-        monkeypatch.setattr(course_module, "COURSE_DIR", d)
-        main.app.state.course = course
+        monkeypatch.setattr(course_module, "COURSES_DIR", d.parent)
+        main.app.state.courses = {"base": course}
         return d
 
     yield make
     if original is None:
         with contextlib.suppress(AttributeError, KeyError):
-            del main.app.state.course
+            del main.app.state.courses
     else:
-        main.app.state.course = original
+        main.app.state.courses = original
 
 
 @pytest.fixture
@@ -340,7 +341,7 @@ def test_step_pages_show_their_place_in_the_whole_course(client, learner):
 def test_a_step_ahead_names_the_lessons_it_builds_on(client, store: Store, learner):
     missing = COURSE.missing_lessons(Q2, set())
     assert missing
-    title = course_module.page(missing[0], "fr").title.replace("'", "&#39;")
+    title = course_module.page(COURSE, missing[0], "fr").title.replace("'", "&#39;")
     page = client.get(url(Q2)).text
     assert "pas encore faites" in page and title in page
     seed(store, learner, steps_before(Q2))
@@ -493,11 +494,11 @@ def test_revisit_gets_feedback_but_stores_nothing(client, store: Store, learner)
     assert snapshot(store) == before
 
 
-def test_answer_note_shows_once_answered_correctly(client, store: Store, learner, tmp_path, monkeypatch):
+def test_answer_note_shows_once_answered_correctly(client, store: Store, learner, tmp_path):
     course_dir = tmp_path / "base"
-    shutil.copytree(course_module.COURSE_DIR, course_dir)
+    shutil.copytree(COURSE.directory, course_dir)
     (course_dir / "electricite" / "q2.fr.md").write_text("Parce que **c'est ainsi**.\n")
-    monkeypatch.setattr(course_module, "COURSE_DIR", course_dir)
+    client.app.state.courses = {"base": replace(COURSE, directory=course_dir)}
     seed(store, learner, steps_before(Q2) + [Q2])
     correct, wrong = options(QID)
     assert "<strong>c'est ainsi</strong>" in client.get(f"{url(Q2)}?picked={correct}").text
@@ -526,7 +527,7 @@ def test_review_links_use_each_lessons_own_language(client, store: Store, learne
     post(client, url(q5) + "/answer", {"answer": wrong[0]})
     page = client.get(url(q5)).text
     assert "Wiederholen:" in page
-    assert course_module.page(unites, "fr").title.replace("'", "&#39;") in page
+    assert course_module.page(COURSE, unites, "fr").title.replace("'", "&#39;") in page
 
 
 # -- progression: XP, badges and the answer transaction (§8, §8.1, §9) -------------------
@@ -624,7 +625,7 @@ def test_finishing_the_course_earns_its_badge(client, store: Store, learner):
     last = COURSE.steps[-1]
     seed(store, learner, steps_before(last))
     assert location(post(client, url(last) + "/next")) == "/learn"
-    assert awards.COURSE_DONE in badge_rows(store, learner)
+    assert "base" in badge_rows(store, learner)
     assert "Nouveau badge : Cours BASE terminé" in client.get("/learn").text
 
 
@@ -694,13 +695,15 @@ def test_a_wrong_answer_holding_the_lock_denies_first_try_xp(store: Store, monke
 
 def test_lesson_page_renders_its_markdown(client, learner):
     page = client.get(url(FIRST)).text
-    assert course_module.page(FIRST, "fr").title.replace("'", "&#39;") in page
+    assert course_module.page(COURSE, FIRST, "fr").title.replace("'", "&#39;") in page
     assert f'action="{url(FIRST)}/next"' in page
 
 
 def test_bare_image_filenames_point_at_the_data_mount():
     html = course_module.render_markdown(
-        '![](dipole.svg)\n\n<img src="coax.png" alt="x">\n\n![](https://example.org/x.png)\n', "antennes"
+        '![](dipole.svg)\n\n<img src="coax.png" alt="x">\n\n![](https://example.org/x.png)\n',
+        "base",
+        "antennes",
     )
     assert 'src="/data/course/base/antennes/dipole.svg"' in html
     assert 'src="/data/course/base/antennes/coax.png"' in html
@@ -733,11 +736,11 @@ def test_review_lessons_are_the_introducers_in_course_order():
     assert lessons == sorted(lessons, key=COURSE.steps.index)
 
 
-def test_answer_note_shows_on_the_first_pass(client, store: Store, learner, tmp_path, monkeypatch):
+def test_answer_note_shows_on_the_first_pass(client, store: Store, learner, tmp_path):
     course_dir = tmp_path / "base"
-    shutil.copytree(course_module.COURSE_DIR, course_dir)
+    shutil.copytree(COURSE.directory, course_dir)
     (course_dir / "electricite" / "q2.fr.md").write_text("Parce que **c'est ainsi**.\n")
-    monkeypatch.setattr(course_module, "COURSE_DIR", course_dir)
+    client.app.state.courses = {"base": replace(COURSE, directory=course_dir)}
     seed(store, learner, steps_before(Q2))
     correct, _ = options(QID)
     target = location(post(client, url(Q2) + "/answer", {"answer": correct}))
@@ -807,15 +810,15 @@ def test_finishing_a_part_earns_its_badge(client, store: Store, learner):
     technique = COURSE.only("technique").steps
     seed(store, learner, technique[:-1])
     post(client, url(technique[-1]) + "/next")
-    assert awards.part_ref("technique") == "base-technique"  # the ref part 1 always had
+    assert awards.part_ref(COURSE, "technique") == "base-technique"  # the ref part 1 always had
     assert {"base-technique"} <= badge_rows(store, learner)
-    assert awards.COURSE_DONE not in badge_rows(store, learner)
+    assert "base" not in badge_rows(store, learner)
     assert "Nouveau badge : BASE partie 1 terminée" in client.get("/learn").text
 
 
 def test_badge_shelf_order():
     shelf = awards.badges(COURSE)
-    assert shelf[0] == awards.FIRST_LESSON and shelf[-1] == awards.COURSE_DONE
+    assert shelf[0] == awards.FIRST_LESSON and shelf[-1] == "base"
     assert (
         shelf.index("module:perturbations")
         < shelf.index("base-technique")
@@ -1206,7 +1209,7 @@ def test_preview_flags_a_missing_german_note_unless_omitted(client, store: Store
     (d / course_module.NOTES_DE_OMITTED).write_text("6: About a French wording.\n")
     from app import main
 
-    main.app.state.course = course_module.load(d, cat.questions, "preview")
+    main.app.state.courses = {"base": course_module.load(d, cat.questions, "preview")}
     assert "Erklärung noch nicht übersetzt" not in client.get(f"{url(q6)}?picked={correct}").text
 
 
@@ -1237,3 +1240,60 @@ def test_the_expected_spelling_is_built_by_rule_in_both_languages(client, learne
         text = html.unescape(client.get(url(step)).text)
         assert re.search(rf"LIMA X-RAY [A-Z]+ .*{suffix}</span>", text), lang
         assert "MARITIME MOBILE" not in text and "SLASH PORTABLE" not in text
+
+
+# -- the course in the address (specs/LEARN-NOVICE.md §5) -------------------------------
+
+
+@pytest.fixture
+def harec(client, tmp_path) -> course_module.Course:
+    """A second course served next to BASE: BASE's own content for another
+    certificate, in another directory, its first lesson renamed."""
+    d = tmp_path / "elsewhere"
+    shutil.copytree(COURSE.directory, d)
+    text = (d / "curriculum.yaml").read_text()
+    (d / "curriculum.yaml").write_text(text.replace("\ncert: base\n", "\ncert: harec\n"))
+    lesson = d / FIRST.module / f"{FIRST.slug}.fr.md"
+    lesson.write_text(re.sub(r"^title: .*$", "title: Leçon HAREC", lesson.read_text(), count=1, flags=re.M))
+    questions = [{**q, "tags": ["harec"]} for q in cat.filter("base")]
+    course = course_module.load(d, questions, cert="harec")
+    client.app.state.courses = {"base": COURSE, "harec": course}
+    return course
+
+
+def test_each_course_is_served_and_linked_under_its_own_certificate(client, learner, harec):
+    first = url(FIRST).replace("/learn/base/", "/learn/harec/")
+    page = client.get(first).text
+    assert "<h1>Leçon HAREC</h1>" in page and "Leçon HAREC" not in client.get(url(FIRST)).text
+    for path in (first, f"/learn/harec/technique/{FIRST.module}"):
+        text = client.get(path).text
+        assert "/learn/harec/" in text and "/learn/base/" not in text, path
+    assert location(post(client, first + "/next")) == url(SECOND).replace("/learn/base/", "/learn/harec/")
+    assert location(get(client, "/learn/harec/nope/nope/nope")).startswith("/learn/harec/")
+    correct, _ = options(QID)
+    q2 = url(Q2).replace("/learn/base/", "/learn/harec/")
+    assert location(post(client, q2 + "/answer", {"answer": correct})) == f"{q2}?picked={correct}"
+    assert "/learn/harec/" not in client.get("/learn").text
+
+
+@pytest.mark.parametrize("cert", ["novice", "harec", "BASE", "progress"])
+def test_an_unknown_course_is_not_found(client, store: Store, learner, cert):
+    before = snapshot(store)
+    lesson, q2, q448 = (url(s).replace("/learn/base/", f"/learn/{cert}/") for s in (FIRST, Q2, Q448))
+    for path in (lesson, q2, lesson.rsplit("/", 1)[0]):
+        assert get(client, path).status_code == 404, path
+    for path, data in ((lesson + "/next", {}), (q2 + "/answer", {"answer": "a"}), (q448 + "/self-grade", {})):
+        assert post(client, path, data).status_code == 404, path
+    assert snapshot(store) == before
+    client.cookies.clear()
+    assert get(client, lesson).status_code == 404  # not a redirect to the learner picker
+
+
+def test_a_courses_badges_are_named_after_its_certificate(client, store: Store, learner, harec):
+    """Another course's last step must not grant a BASE badge."""
+    last = url(COURSE.steps[-1])
+    seed(store, learner, COURSE.steps[:-1])
+    post(client, last.replace("/learn/base/", "/learn/harec/") + "/next")
+    part = COURSE.parts[-1].slug
+    assert {"harec", f"harec-{part}"} <= badge_rows(store, learner)
+    assert not {"base", f"base-{part}"} & badge_rows(store, learner)

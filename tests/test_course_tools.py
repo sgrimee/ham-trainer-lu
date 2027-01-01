@@ -38,9 +38,9 @@ def test_typeset_skips_fenced_code_and_is_idempotent():
 
 def test_render_problems_catch_markup_the_renderer_escaped():
     broken = "<figure>\n<svg viewBox='0 0 1 1'>\n\n<text>x</text>\n</svg>\n</figure>\n"
-    assert tools.render_problems(course.render_markdown(broken, "m"))
+    assert tools.render_problems(course.render_markdown(broken, "base", "m"))
     good = "<figure>\n<svg viewBox='0 0 1 1'>\n<text>x</text>\n</svg>\n</figure>\n"
-    assert tools.render_problems(course.render_markdown(good, "m")) == []
+    assert tools.render_problems(course.render_markdown(good, "base", "m")) == []
 
 
 def test_word_count_excludes_figures():

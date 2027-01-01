@@ -1,7 +1,11 @@
-"""The from-zero BASE course: loader and validator (specs/LEARN.md §3,
+"""The from-zero courses: loader and validator (specs/LEARN.md §3,
 specs/LEARN-2-3.md §2).
 
-Layout, under `data/course/base/`:
+A `Course` is for one certificate, and carries that certificate and its
+content directory; its modules and steps carry the certificate too, so that
+a link can be built from a step alone. BASE is the only one so far.
+
+Layout, under `data/course/<cert>/`:
 
     curriculum.yaml                  parts, modules, steps, concept graph --
                                      the only place `introduces` / `requires` live
@@ -24,11 +28,11 @@ parts lean on each other (LEARN-2-3 §2.1); modules keep their directory
 whatever part they sit in, since module and lesson slugs are unique across
 the cert. The course order is parts, then modules, then steps, each in file
 order. The validator enforces what the spec calls checks 1-7 (§3.2): schema,
-uniqueness, prerequisite order, exact coverage of the BASE questions part by
-part (the practice steps of part P are the BASE questions of catalogue
-section P), question shape, module shape, and the Markdown files. It cannot enforce that a question
-comes *as soon as* it is answerable, only never before; `--report` helps the
-review of that half.
+uniqueness, prerequisite order, exact coverage of the certificate's questions
+part by part (the practice steps of part P are its questions of catalogue
+section P), question shape, module shape, and the Markdown files. It cannot
+enforce that a question comes *as soon as* it is answerable, only never
+before; `--report` helps the review of that half.
 
 A `links` entry pointing at a video host (`VIDEO_HOSTS`) must carry a
 `language_note` (§4.2.1). The spec has no explicit "this is a video" field, so
@@ -71,10 +75,11 @@ def _yaml_load(text: str) -> Any:
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-COURSE_DIR = ROOT / "data" / "course" / "base"
+COURSES_DIR = ROOT / "data" / "course"  # one directory per course, named after its certificate
 CURRICULUM = "curriculum.yaml"
 
-CERT = "base"
+BASE = "base"  # the from-zero course, and the one meant when none is named
+CERTS = (BASE,)  # the courses the app serves
 # A part's slug is the catalogue's name for its section, which ties its
 # practice steps to the exam's section prefix (LEARN-2-3 §2.3). Its number is
 # its place in the course, never the section's (§2.2).
@@ -114,7 +119,8 @@ class Step:
     question_id: int | None = None
     introduces: tuple[str, ...] = ()
     requires: tuple[str, ...] = ()
-    part: str = ""  # part slug, the first segment of the step's URL
+    part: str = ""  # part slug, the segment after the certificate in the step's URL
+    cert: str = field(kw_only=True)  # the course it belongs to
 
     @property
     def id(self) -> str:
@@ -128,6 +134,7 @@ class Module:
     title: dict[str, str]
     steps: tuple[Step, ...]
     part: str = ""  # part slug
+    cert: str = field(kw_only=True)  # the course it belongs to
 
     def title_in(self, lang: str) -> str:
         return self.title.get(lang, self.title["fr"])
@@ -152,6 +159,8 @@ class Part:
 
 @dataclass(frozen=True)
 class Course:
+    cert: str  # the catalogue tag it covers, and its segment in URLs
+    directory: pathlib.Path  # its curriculum and pages
     parts: tuple[Part, ...]
     de: str = "off"  # COURSE_DE (LEARN-DE §2.2)
     # Question ids whose French note has no German one on purpose (LEARN-DE §2.3).
@@ -303,9 +312,11 @@ def _slug_list(value: object, where: str, key: str, problems: list[str]) -> tupl
     return tuple(good)
 
 
-def _parse_step(raw: object, module: str, part: str, where: str, problems: list[str]) -> Step | None:
+def _parse_step(
+    raw: object, module: str, part: str, cert: str, where: str, problems: list[str]
+) -> Step | None:
     if raw == "learn-more":
-        return Step("learn-more", module, LEARN_MORE, part=part)
+        return Step("learn-more", module, LEARN_MORE, part=part, cert=cert)
     if not isinstance(raw, dict):
         problems.append(f"{where}: a step is `lesson: <slug>`, `practice: <id>` or `learn-more`, got {raw!r}")
         return None
@@ -329,7 +340,7 @@ def _parse_step(raw: object, module: str, part: str, where: str, problems: list[
         if not introduces:
             problems.append(f"{where}: a lesson must introduce at least one concept")
         requires = _slug_list(raw.get("requires"), where, "requires", problems)
-        return Step("lesson", module, slug, introduces=introduces, requires=requires, part=part)
+        return Step("lesson", module, slug, introduces=introduces, requires=requires, part=part, cert=cert)
 
     for key in set(raw) - PRACTICE_STEP_KEYS:
         problems.append(f"{where}: unknown key {key!r} on a practice step")
@@ -341,10 +352,10 @@ def _parse_step(raw: object, module: str, part: str, where: str, problems: list[
     requires = _slug_list(raw.get("requires"), where, "requires", problems)
     if not requires:
         problems.append(f"{where}: a practice step must require at least one concept")
-    return Step("practice", module, f"q{qid}", question_id=qid, requires=requires, part=part)
+    return Step("practice", module, f"q{qid}", question_id=qid, requires=requires, part=part, cert=cert)
 
 
-def _parse_module(raw: object, part: str, where: str, problems: list[str]) -> Module | None:
+def _parse_module(raw: object, part: str, cert: str, where: str, problems: list[str]) -> Module | None:
     if not isinstance(raw, dict):
         problems.append(f"{where}: a module is a mapping with slug, title and steps")
         return None
@@ -362,8 +373,10 @@ def _parse_module(raw: object, part: str, where: str, problems: list[str]) -> Mo
     if not isinstance(raw_steps, list) or not raw_steps:
         problems.append(f"{where}: `steps` must be a non-empty list")
         raw_steps = []
-    steps = [_parse_step(s, slug, part, f"{where} step {i + 1}", problems) for i, s in enumerate(raw_steps)]
-    return Module(slug, title, tuple(s for s in steps if s is not None), part)
+    steps = [
+        _parse_step(s, slug, part, cert, f"{where} step {i + 1}", problems) for i, s in enumerate(raw_steps)
+    ]
+    return Module(slug, title, tuple(s for s in steps if s is not None), part, cert=cert)
 
 
 def _parse_title(title: object, where: str, problems: list[str]) -> dict[str, str]:
@@ -383,7 +396,7 @@ def _parse_title(title: object, where: str, problems: list[str]) -> dict[str, st
     return clean
 
 
-def _parse_part(raw: object, where: str, problems: list[str]) -> Part | None:
+def _parse_part(raw: object, cert: str, where: str, problems: list[str]) -> Part | None:
     if not isinstance(raw, dict):
         problems.append(f"{where}: a part is a mapping with slug, title and modules")
         return None
@@ -400,26 +413,30 @@ def _parse_part(raw: object, where: str, problems: list[str]) -> Part | None:
     if not isinstance(raw_modules, list) or not raw_modules:
         problems.append(f"{where}: `modules` must be a non-empty list")
         raw_modules = []
-    modules = [_parse_module(m, slug, f"{where} module {i + 1}", problems) for i, m in enumerate(raw_modules)]
+    modules = [
+        _parse_module(m, slug, cert, f"{where} module {i + 1}", problems) for i, m in enumerate(raw_modules)
+    ]
     return Part(slug, title, tuple(m for m in modules if m is not None))
 
 
-def _parse(raw: object, problems: list[str]) -> Course | None:
+def _parse(raw: object, cert: str, course_dir: pathlib.Path, problems: list[str]) -> Course | None:
     """Check 1 (schema). Returns what could be parsed, so later checks still run."""
     if not isinstance(raw, dict):
         problems.append(f"{CURRICULUM}: must be a mapping with cert and parts")
         return None
     for key in set(raw) - COURSE_KEYS:
         problems.append(f"{CURRICULUM}: unknown top-level key {key!r}")
-    if raw.get("cert") != CERT:
-        problems.append(f"{CURRICULUM}: cert must be {CERT!r}, got {raw.get('cert')!r}")
+    if raw.get("cert") != cert:
+        problems.append(f"{CURRICULUM}: cert must be {cert!r}, got {raw.get('cert')!r}")
     raw_parts = raw.get("parts")
     if not isinstance(raw_parts, list) or not raw_parts:
         problems.append(f"{CURRICULUM}: `parts` must be a non-empty list")
         return None
-    parts = [_parse_part(p, f"part {i + 1}", problems) for i, p in enumerate(raw_parts)]
+    parts = [_parse_part(p, cert, f"part {i + 1}", problems) for i, p in enumerate(raw_parts)]
     return Course(
-        tuple(replace(p, number=str(i + 1)) for i, p in enumerate(p for p in parts if p is not None))
+        cert,
+        course_dir,
+        tuple(replace(p, number=str(i + 1)) for i, p in enumerate(p for p in parts if p is not None)),
     )
 
 
@@ -476,18 +493,18 @@ def _part_of_step(course: Course) -> dict[Step, Part]:
     return {s: p for p in course.parts for m in p.modules for s in m.steps}
 
 
-def _base_ids_by_part(questions: list[dict]) -> dict[str, set[int]]:
-    """Part slug -> the BASE questions of its catalogue section."""
+def _ids_by_part(cert: str, questions: list[dict]) -> dict[str, set[int]]:
+    """Part slug -> the certificate's questions of its catalogue section."""
     out: dict[str, set[int]] = {slug: set() for slug in SECTION_OF_PART}
     for q in questions:
-        if CERT in q["tags"]:
+        if cert in q["tags"]:
             out[catalogue.part_of(q["section"])].add(q["id"])
     return out
 
 
 def _check_coverage(course: Course, questions: list[dict], problems: list[str]) -> None:
-    """Check 4: the practice ids of each part == the BASE questions of its
-    catalogue section, each exactly once; every BASE question is placed.
+    """Check 4: the practice ids of each part == the certificate's questions of
+    its catalogue section, each exactly once; every one of them is placed.
 
     A question placed in the wrong part is reported by check 5, which says why.
     """
@@ -495,17 +512,18 @@ def _check_coverage(course: Course, questions: list[dict], problems: list[str]) 
     for qid, n in sorted(used.items(), key=lambda kv: kv[0] or 0):
         if n > 1:
             problems.append(f"question {qid} is practised by {n} steps; each exactly once")
-    for part, ids in _base_ids_by_part(questions).items():
+    for part, ids in _ids_by_part(course.cert, questions).items():
         for qid in sorted(ids - set(used)):
             problems.append(
-                f"question {qid} (BASE, section {SECTION_OF_PART[part]}.x)"
+                f"question {qid} ({course.cert.upper()}, section {SECTION_OF_PART[part]}.x)"
                 f" has no practice step in part {part}"
             )
 
 
 def _check_question_shape(course: Course, questions: list[dict], problems: list[str]) -> None:
-    """Check 5: every practice id is a BASE question of its part's section, and
-    either a single-answer MCQ or an open question with a reference answer."""
+    """Check 5: every practice id is one of the certificate's questions, in its
+    part's section, and either a single-answer MCQ or an open question with a
+    reference answer."""
     by_id = {q["id"]: q for q in questions}
     part_of = _part_of_step(course)
     for s in course.steps:
@@ -516,8 +534,8 @@ def _check_question_shape(course: Course, questions: list[dict], problems: list[
         if q is None:
             problems.append(f"{where}: no such question in the catalogue")
             continue
-        if CERT not in q["tags"]:
-            problems.append(f"{where}: question is not BASE tagged (tags {q['tags']})")
+        if course.cert not in q["tags"]:
+            problems.append(f"{where}: question is not {course.cert.upper()} tagged (tags {q['tags']})")
         part = part_of[s]
         if catalogue.part_of(q["section"]) != part.slug:
             problems.append(
@@ -641,9 +659,10 @@ def _check_file(path: pathlib.Path, kind: str, problems: list[str]) -> None:
             problems.append(f"{where}: image {src!r} does not exist in {path.parent.name}/")
 
 
-def _check_files(course: Course, course_dir: pathlib.Path, problems: list[str]) -> None:
+def _check_files(course: Course, problems: list[str]) -> None:
     """Check 7: every page has its file, no file is orphaned, German pages are
     all-or-nothing per module and their figures match the French ones."""
+    course_dir = course.directory
     practice_module = {s.slug: s.module for s in course.steps if s.kind == "practice"}
     for m in course.modules:
         d = course_dir / m.slug
@@ -684,7 +703,7 @@ def _check_files(course: Course, course_dir: pathlib.Path, problems: list[str]) 
             problems.append(f"part {p.slug}: has title.de but none of its modules offers German yet")
 
     if course.de == "on":
-        for gap in german_gaps(course, course_dir):
+        for gap in german_gaps(course):
             problems.append(f"COURSE_DE=on: German is missing: {gap}")
 
     module_pages = {m.slug: {s.slug for s in m.steps if s.kind != "practice"} for m in course.modules}
@@ -703,7 +722,7 @@ def _check_files(course: Course, course_dir: pathlib.Path, problems: list[str]) 
             problems.append(f"{rel}: not attached to any step")
 
 
-def german_gaps(course: Course, course_dir: pathlib.Path) -> list[str]:
+def german_gaps(course: Course) -> list[str]:
     """Everything the German course still lacks (LEARN-DE §2.2, §2.3): pages,
     module and part titles, and the German notes of French notes not omitted
     on purpose. Empty once `COURSE_DE=on` can be set."""
@@ -712,7 +731,7 @@ def german_gaps(course: Course, course_dir: pathlib.Path) -> list[str]:
         if "de" not in p.title:
             gaps.append(f"part {p.slug}: title.de")
     for m in course.modules:
-        d = course_dir / m.slug
+        d = course.directory / m.slug
         if "de" not in m.title:
             gaps.append(f"module {m.slug}: title.de")
         for s in m.steps:
@@ -728,10 +747,10 @@ def german_gaps(course: Course, course_dir: pathlib.Path) -> list[str]:
     return gaps
 
 
-def _parse_omitted(course: Course, course_dir: pathlib.Path, problems: list[str]) -> frozenset[int]:
+def _parse_omitted(course: Course, problems: list[str]) -> frozenset[int]:
     """`notes-de-omitted.yaml`: question id -> why its French note has no
     German counterpart (LEARN-DE §2.3). Optional."""
-    path = course_dir / NOTES_DE_OMITTED
+    path = course.directory / NOTES_DE_OMITTED
     if not path.is_file():
         return frozenset()
     try:
@@ -751,9 +770,9 @@ def _parse_omitted(course: Course, course_dir: pathlib.Path, problems: list[str]
             problems.append(f"{where}: not a practice step's question id")
         elif not isinstance(reason, str) or not reason.strip():
             problems.append(f"{where}: needs the reason, from the audit (LEARN-DE §3.1)")
-        elif not (course_dir / step.module / f"{step.slug}.fr.md").is_file():
+        elif not (course.directory / step.module / f"{step.slug}.fr.md").is_file():
             problems.append(f"{where}: has no French note to omit")
-        elif (course_dir / step.module / f"{step.slug}.de.md").is_file():
+        elif (course.directory / step.module / f"{step.slug}.de.md").is_file():
             problems.append(f"{where}: listed as omitted, but {step.module}/{step.slug}.de.md exists")
         else:
             good.add(qid)
@@ -823,7 +842,7 @@ def _check_figures(fr: pathlib.Path, de: pathlib.Path, problems: list[str]) -> N
 
 
 def _check(
-    course_dir: pathlib.Path, questions: list[dict], de: str = "off"
+    cert: str, course_dir: pathlib.Path, questions: list[dict], de: str = "off"
 ) -> tuple[Course | None, list[str]]:
     """Run checks 1-7. Returns the parsed course (possibly partial) and every problem."""
     problems: list[str] = []
@@ -836,17 +855,17 @@ def _check(
         return None, [f"{path}: missing"]
     except yaml.YAMLError as e:
         return None, [f"{CURRICULUM}: not valid YAML ({e})"]
-    course = _parse(raw, problems)
+    course = _parse(raw, cert, course_dir, problems)
     if course is None:
         return None, problems
     course = replace(course, de=de)
-    course = replace(course, notes_de_omitted=_parse_omitted(course, course_dir, problems))
+    course = replace(course, notes_de_omitted=_parse_omitted(course, problems))
     _check_uniqueness(course, problems)
     _check_order(course, problems)
     _check_coverage(course, questions, problems)
     _check_question_shape(course, questions, problems)
     _check_module_shape(course, problems)
-    _check_files(course, course_dir, problems)
+    _check_files(course, problems)
     return course, problems
 
 
@@ -912,42 +931,43 @@ class Page:
     entries: tuple[dict, ...] = ()  # a lesson's `sources`, a learn-more's `links`
 
 
-def rewrite_images(html: str, module: str) -> str:
+def rewrite_images(html: str, cert: str, module: str) -> str:
     """Bare image filenames (the only form the validator allows, §4.2) point
     at the `/data` static mount. Left relative, they would resolve under the
     lesson's own URL and hit the unknown-step redirect."""
-    return IMG_BARE_SRC.sub(lambda m: f"{m[1]}/data/course/{CERT}/{module}/{m[2]}{m[3]}", html)
+    return IMG_BARE_SRC.sub(lambda m: f"{m[1]}/data/course/{cert}/{module}/{m[2]}{m[3]}", html)
 
 
-def render_markdown(body: str, module: str) -> str:
-    return rewrite_images(_MD.render(body), module)
+def render_markdown(body: str, cert: str, module: str) -> str:
+    return rewrite_images(_MD.render(body), cert, module)
 
 
 @functools.cache
-def _read_page(path: pathlib.Path, module: str) -> Page:
+def _read_page(path: pathlib.Path, cert: str, module: str) -> Page:
     meta, body = split_frontmatter(path.read_text())
     meta = meta if isinstance(meta, dict) else {}
     entries = meta.get("sources") or meta.get("links") or []
-    return Page(meta.get("title", ""), render_markdown(body, module), tuple(entries))
+    return Page(meta.get("title", ""), render_markdown(body, cert, module), tuple(entries))
 
 
-def page(step: Step, lang: str, course_dir: pathlib.Path | None = None) -> Page:
+def page(course: Course, step: Step, lang: str) -> Page:
     """A lesson or learn-more step's page in `lang` (the page's effective
     language, §4.3, whose file the validator guarantees exists)."""
-    return _read_page((course_dir or COURSE_DIR) / step.module / f"{step.slug}.{lang}.md", step.module)
+    path = course.directory / step.module / f"{step.slug}.{lang}.md"
+    return _read_page(path, course.cert, step.module)
 
 
-def answer_note(step: Step, lang: str, course_dir: pathlib.Path | None = None) -> str | None:
+def answer_note(course: Course, step: Step, lang: str) -> str | None:
     """A practice step's optional answer note (§4.4), rendered; None if it has
     none in `lang`. Never the other language's note (LEARN-DE §2.3)."""
-    path = (course_dir or COURSE_DIR) / step.module / f"{step.slug}.{lang}.md"
-    return _read_page(path, step.module).html if path.is_file() else None
+    path = course.directory / step.module / f"{step.slug}.{lang}.md"
+    return _read_page(path, course.cert, step.module).html if path.is_file() else None
 
 
-def note_untranslated(course: Course, step: Step, lang: str, course_dir: pathlib.Path | None = None) -> bool:
+def note_untranslated(course: Course, step: Step, lang: str) -> bool:
     """A German page whose French note has no German one, not omitted on
     purpose: the "not yet translated" line of `preview` (LEARN-DE §2.2)."""
-    d = (course_dir or COURSE_DIR) / step.module
+    d = course.directory / step.module
     return (
         lang == "de"
         and step.kind == "practice"
@@ -966,30 +986,39 @@ def de_setting() -> str:
 
 
 def _inputs(
-    course_dir: pathlib.Path | None, questions: list[dict] | None, de: str | None
-) -> tuple[pathlib.Path, list[dict], str]:
+    cert: str, course_dir: pathlib.Path | None, questions: list[dict] | None, de: str | None
+) -> tuple[str, pathlib.Path, list[dict], str]:
     # Resolved at call time, not as default arguments, so tests can point
-    # COURSE_DIR at a fixture.
+    # COURSES_DIR at a fixture.
     return (
-        course_dir or COURSE_DIR,
+        cert,
+        course_dir or COURSES_DIR / cert,
         questions if questions is not None else catalogue.load().questions,
         de if de is not None else de_setting(),
     )
 
 
 def validate(
-    course_dir: pathlib.Path | None = None, questions: list[dict] | None = None, de: str | None = None
+    course_dir: pathlib.Path | None = None,
+    questions: list[dict] | None = None,
+    de: str | None = None,
+    *,
+    cert: str = BASE,
 ) -> list[str]:
-    """Return every problem found; empty means the course is sound. `de`
-    defaults to COURSE_DE."""
-    return _check(*_inputs(course_dir, questions, de))[1]
+    """Return every problem found; empty means the course is sound. The
+    directory defaults to the certificate's own, `de` to COURSE_DE."""
+    return _check(*_inputs(cert, course_dir, questions, de))[1]
 
 
 def load(
-    course_dir: pathlib.Path | None = None, questions: list[dict] | None = None, de: str | None = None
+    course_dir: pathlib.Path | None = None,
+    questions: list[dict] | None = None,
+    de: str | None = None,
+    *,
+    cert: str = BASE,
 ) -> Course:
     """The validated course. Raises CourseError listing every problem otherwise."""
-    course, problems = _check(*_inputs(course_dir, questions, de))
+    course, problems = _check(*_inputs(cert, course_dir, questions, de))
     if problems or course is None:
         raise CourseError(problems)
     return course
@@ -1007,7 +1036,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    course, problems = _check(*_inputs(None, None, args.de))
+    course, problems = _check(*_inputs(BASE, None, None, args.de))
     for p in problems:
         print(f"  {p}")
     if course is not None:
@@ -1020,7 +1049,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.report:
             print()
             print("\n".join(report(course)))
-            gaps = german_gaps(course, COURSE_DIR)
+            gaps = german_gaps(course)
             print()
             print(f"German still missing (COURSE_DE={course.de}; empty before `on`): {len(gaps)}")
             print("\n".join(f"  {g}" for g in gaps) or "  (none)")

@@ -171,7 +171,7 @@ def build_html(lang: str) -> str:
                         practising = True
                     assert s.question_id is not None
                     out.append(question(cat.get(s.question_id), lang, ui))
-                    note = course.answer_note(s, lang)
+                    note = course.answer_note(crs, s, lang)
                     if note:
                         out.append(f'<div class="note">{file_urls(note)}</div>')
                     out.append("</div>")
@@ -179,7 +179,7 @@ def build_html(lang: str) -> str:
                 if practising:
                     out.append("</div>")
                     practising = False
-                pg = course.page(s, lang)
+                pg = course.page(crs, s, lang)
                 out.append(
                     f'<div class="lesson"><h3 class="lt">{esc(pg.title)}</h3>'
                     f'<div class="lesson-body">{file_urls(pg.html)}{entries(pg.entries)}</div></div>'

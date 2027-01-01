@@ -32,7 +32,7 @@ from .web import (
     ROOT,
     cat,
     current_learner,
-    get_course,
+    get_base_course,
     get_llm_grader,
     get_store,
     read_prefs,
@@ -97,7 +97,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # half-valid course must fail the deploy here rather than render as a
     # broken page in front of a learner.
     try:
-        app.state.course = course_module.load(questions=cat.questions)
+        app.state.courses = {
+            cert: course_module.load(questions=cat.questions, cert=cert) for cert in course_module.CERTS
+        }
     except course_module.CourseError as e:
         for p in e.problems:
             log.error("course: %s", p)
@@ -178,7 +180,9 @@ def _leaderboard(store: Store, course: course_module.Course) -> list[dict]:
 
 @app.get("/")
 def landing(
-    request: Request, store: Store = Depends(get_store), course: course_module.Course = Depends(get_course)
+    request: Request,
+    store: Store = Depends(get_store),
+    course: course_module.Course = Depends(get_base_course),
 ):
     """What the site is for and which half to start with. Static apart from
     the language, which follows the preferences cookie and has its own FR/DE

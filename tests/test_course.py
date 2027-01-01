@@ -689,15 +689,15 @@ def test_command_line_exit_codes(tmp_path, monkeypatch, capsys):
     assert course.main(["--report"]) == 0
     out = capsys.readouterr().out
     assert "Practice steps" in out and "German still missing" in out
-    monkeypatch.setattr(course, "COURSE_DIR", tmp_path / "nowhere")
+    monkeypatch.setattr(course, "COURSES_DIR", tmp_path / "nowhere")
     assert course.main([]) == 1
 
 
 def test_command_line_de_overrides_the_environment(tmp_path, monkeypatch, capsys):
     """LEARN-DE §2.2: `--de on` fails on a missing German page, `--de preview` does not."""
-    root = build(tmp_path / "c", german_curriculum(copy.deepcopy(CURRICULUM)))
+    root = build(tmp_path / "base", german_curriculum(copy.deepcopy(CURRICULUM)))
     translate(root, "alpha")
-    monkeypatch.setattr(course, "COURSE_DIR", root)
+    monkeypatch.setattr(course, "COURSES_DIR", tmp_path)
     monkeypatch.setattr(course.catalogue, "load", lambda: type("C", (), {"questions": QUESTIONS})())
     monkeypatch.setenv("COURSE_DE", "preview")
     assert course.main([]) == 0
@@ -710,8 +710,55 @@ def test_app_refuses_to_start_on_a_broken_course(tmp_path, monkeypatch):
 
     from app.main import app
 
-    broken = build(tmp_path / "c")
+    broken = build(tmp_path / "base")
     (broken / "alpha" / "a1.fr.md").unlink()
-    monkeypatch.setattr(course, "COURSE_DIR", broken)
+    monkeypatch.setattr(course, "COURSES_DIR", tmp_path)
     with pytest.raises(course.CourseError, match="a1.fr.md: missing"), TestClient(app):
         pass
+
+
+# --- the course is an object: nothing is tied to BASE (specs/LEARN-NOVICE.md §5) ---
+
+
+def harec_course(tmp_path: pathlib.Path) -> course.Course:
+    """A course for another certificate, kept in a directory of its own. Its
+    questions are the fixture's, re-tagged so that none is a BASE one."""
+    root = build(tmp_path / "elsewhere", {**copy.deepcopy(CURRICULUM), "cert": "harec"})
+    return course.load(root, HAREC_QUESTIONS, cert="harec")
+
+
+HAREC_QUESTIONS = [{**q, "tags": ["harec"]} for q in QUESTIONS if "base" in q["tags"]]
+
+
+def test_a_course_knows_its_certificate_and_directory(tmp_path):
+    loaded = harec_course(tmp_path)
+    assert (loaded.cert, loaded.directory) == ("harec", tmp_path / "elsewhere")
+    assert {m.cert for m in loaded.modules} == {s.cert for s in loaded.steps} == {"harec"}
+    base = course.load()
+    assert (base.cert, base.directory.name) == ("base", "base")
+    assert {s.cert for s in base.steps} == {"base"}
+
+
+def test_another_course_is_validated_against_its_own_certificate(fixture):
+    found = course.validate(fixture, HAREC_QUESTIONS, cert="harec")
+    assert found == ["curriculum.yaml: cert must be 'harec', got 'base'"]
+    harec_only = mcq(3, ["harec"], "1.1")
+    (fixture / "curriculum.yaml").write_text(yaml.safe_dump({**CURRICULUM, "cert": "harec"}))
+    found = course.validate(fixture, [*QUESTIONS[:2], QUESTIONS[3], harec_only], cert="harec")
+    assert found == ["question 3 (HAREC, section 1.x) has no practice step in part technique"]
+    found = course.validate(fixture, [*HAREC_QUESTIONS[1:], mcq(1, ["base"], "1.1")], cert="harec")
+    assert found == ["practice q1 (module alpha): question is not HAREC tagged (tags ['base'])"]
+
+
+def test_pages_notes_and_images_come_from_the_courses_own_directory(tmp_path):
+    loaded = harec_course(tmp_path)
+    lesson, practice = loaded.steps[0], loaded.steps[1]
+    alpha = tmp_path / "elsewhere" / "alpha"
+    (alpha / "a1.fr.md").write_text("---\ntitle: Ailleurs\n---\n\n![](dipole.svg)\n")
+    (alpha / "q1.fr.md").write_text("Parce que.\n")
+    page = course.page(loaded, lesson, "fr")
+    assert page.title == "Ailleurs"
+    assert 'src="/data/course/harec/alpha/dipole.svg"' in page.html
+    assert course.answer_note(loaded, practice, "fr") == "<p>Parce que.</p>\n"
+    assert course.answer_note(loaded, practice, "de") is None
+    assert course.note_untranslated(loaded, practice, "de")
