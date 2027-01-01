@@ -3,7 +3,11 @@ specs/LEARN-2-3.md §2).
 
 A `Course` is for one certificate, and carries that certificate and its
 content directory; its modules and steps carry the certificate too, so that
-a link can be built from a step alone. BASE is the only one so far.
+a link can be built from a step alone. A course may extend another
+(`extends: base`, specs/LEARN-NOVICE.md §2.1): its steps may require the other's
+concepts, it covers only the questions the other does not, and slugs and
+concepts are unique across both. NOVICE, which extends BASE, is validated but
+not served yet (`SERVED`).
 
 Layout, under `data/course/<cert>/`:
 
@@ -21,9 +25,10 @@ and how much German the validator demands: with `on`, all of it, save the
 French notes listed in `notes-de-omitted.yaml`. A German page's figures must
 match the French ones shape for shape (LEARN-DE §2.4). Practice steps carry
 only a question id; the question text is always joined from
-`data/questions.jsonl`, which `mise run extract` owns.
+`data/questions.jsonl`, which `mise run extract` owns. Each course has its own
+German setting (`de_variable`): `COURSE_DE` is BASE's, `COURSE_NOVICE_DE` NOVICE's.
 
-One file and one concept graph hold all three parts of the exam, because the
+One file per course and one concept graph hold all three parts of the exam, because the
 parts lean on each other (LEARN-2-3 §2.1); modules keep their directory
 whatever part they sit in, since module and lesson slugs are unique across
 the cert. The course order is parts, then modules, then steps, each in file
@@ -38,9 +43,9 @@ A `links` entry pointing at a video host (`VIDEO_HOSTS`) must carry a
 `language_note` (§4.2.1). The spec has no explicit "this is a video" field, so
 the host is the rule.
 
-Run `uv run python -m app.course` to validate (`mise run verify` does), and
+Run `uv run python -m app.course` to validate every course (`mise run verify` does), and
 `uv run python -m app.course --report` for the review report, which also
-lists what German still lacks. `--de on` overrides `COURSE_DE`. The
+lists what German still lacks. `--de on` overrides `COURSE_DE`, so BASE's only. The
 application runs the same validation at startup and refuses to start if it
 fails.
 """
@@ -79,7 +84,9 @@ COURSES_DIR = ROOT / "data" / "course"  # one directory per course, named after 
 CURRICULUM = "curriculum.yaml"
 
 BASE = "base"  # the from-zero course, and the one meant when none is named
-CERTS = (BASE,)  # the courses the app serves
+NOVICE = "novice"
+CERTS = (BASE, NOVICE)  # every course, each after the one it extends: all are validated
+SERVED = (BASE,)  # the ones with pages: NOVICE waits for COURSE_NOVICE (LEARN-NOVICE §5)
 # A part's slug is the catalogue's name for its section, which ties its
 # practice steps to the exam's section prefix (LEARN-2-3 §2.3). Its number is
 # its place in the course, never the section's (§2.2).
@@ -94,7 +101,7 @@ NOTES_DE_OMITTED = "notes-de-omitted.yaml"
 SLUG = re.compile(r"[a-z0-9-]+")
 PRACTICE_SLUG = re.compile(r"q(\d+)")
 
-COURSE_KEYS = {"cert", "parts"}
+COURSE_KEYS = {"cert", "extends", "parts"}
 PART_KEYS = {"slug", "title", "modules"}
 MODULE_KEYS = {"slug", "title", "steps"}
 LESSON_STEP_KEYS = {"lesson", "introduces", "requires"}
@@ -162,9 +169,10 @@ class Course:
     cert: str  # the catalogue tag it covers, and its segment in URLs
     directory: pathlib.Path  # its curriculum and pages
     parts: tuple[Part, ...]
-    de: str = "off"  # COURSE_DE (LEARN-DE §2.2)
+    de: str = "off"  # COURSE_DE, or its own variable (LEARN-DE §2.2)
     # Question ids whose French note has no German one on purpose (LEARN-DE §2.3).
     notes_de_omitted: frozenset[int] = field(default=frozenset())
+    extends: Course | None = None  # the course it builds on (LEARN-NOVICE §2.1)
 
     @property
     def modules(self) -> tuple[Module, ...]:
@@ -175,6 +183,11 @@ class Course:
     def steps(self) -> list[Step]:
         """Every step in the course's linear order (§3.1)."""
         return [s for m in self.modules for s in m.steps]
+
+    @property
+    def ancestors(self) -> tuple[Course, ...]:
+        """The courses it builds on, directly or not, the first one first."""
+        return (*self.extends.ancestors, self.extends) if self.extends else ()
 
     def part_of(self, module: Module) -> Part:
         return next(p for p in self.parts if module in p.modules)
@@ -235,9 +248,15 @@ class Course:
 
     def review_lessons(self, step: Step) -> list[Step]:
         """The lessons that introduced `step`'s required concepts, in course
-        order: the "Revoir : …" links after a wrong answer (§5.1)."""
-        lessons = {self.introduced_by()[c] for c in step.requires}
-        return [s for s in self.steps if s in lessons]
+        order: the "Revoir : …" links after a wrong answer (§5.1). Those of a
+        course this one extends come first, and carry its certificate."""
+        needed = set(step.requires)
+        return [
+            s
+            for course in (*self.ancestors, self)
+            for s in course.steps
+            if s.kind == "lesson" and needed & set(s.introduces)
+        ]
 
     def missing_lessons(self, step: Step, completed: set[str]) -> list[Step]:
         """The lessons `step` builds on that the learner has not completed:
@@ -419,6 +438,10 @@ def _parse_part(raw: object, cert: str, where: str, problems: list[str]) -> Part
     return Part(slug, title, tuple(m for m in modules if m is not None))
 
 
+def _lower_certs(cert: str) -> tuple[str, ...]:
+    return catalogue.TAGS[: catalogue.TAGS.index(cert)]
+
+
 def _parse(raw: object, cert: str, course_dir: pathlib.Path, problems: list[str]) -> Course | None:
     """Check 1 (schema). Returns what could be parsed, so later checks still run."""
     if not isinstance(raw, dict):
@@ -432,6 +455,12 @@ def _parse(raw: object, cert: str, course_dir: pathlib.Path, problems: list[str]
     if not isinstance(raw_parts, list) or not raw_parts:
         problems.append(f"{CURRICULUM}: `parts` must be a non-empty list")
         return None
+    parent = raw.get("extends")
+    # A lower certificate's course only, so that no course can extend itself.
+    if "extends" in raw and parent not in _lower_certs(cert):
+        problems.append(
+            f"{CURRICULUM}: extends must be the course of a lower certificate than {cert!r}, got {parent!r}"
+        )
     parts = [_parse_part(p, cert, f"part {i + 1}", problems) for i, p in enumerate(raw_parts)]
     return Course(
         cert,
@@ -470,13 +499,39 @@ def _check_uniqueness(course: Course, problems: list[str]) -> None:
                 f"concept {c!r} is introduced by {len(by)} lessons ({', '.join(by)});"
                 " exactly one may introduce it"
             )
+    for other in course.ancestors:
+        _check_unique_across(course, other, problems)
+
+
+def _check_unique_across(course: Course, other: Course, problems: list[str]) -> None:
+    """Check 2, against a course it extends: progress and awards are stored
+    by slug, with no certificate, and both share one concept graph
+    (LEARN-NOVICE §2.1)."""
+    by = f"by the {other.cert.upper()} course"
+    for m in course.modules:
+        if other.module(m.slug):
+            problems.append(f"module slug {m.slug!r} is already used {by}")
+    taken = {s.slug for s in other.steps if s.kind == "lesson"}
+    introduced = other.introduced_by()
+    for s in course.steps:
+        if s.kind == "lesson" and s.slug in taken:
+            problems.append(f"lesson slug {s.slug!r} is already used {by}")
+    for c, s in course.introduced_by().items():
+        if c in introduced:
+            problems.append(
+                f"concept {c!r} (lesson {s.slug}) is already introduced {by} (lesson {introduced[c].slug})"
+            )
 
 
 def _check_order(course: Course, problems: list[str]) -> None:
-    """Check 3: every required concept was introduced strictly earlier."""
+    """Check 3: every required concept was introduced strictly earlier, or by a
+    course this one extends."""
+    known = {c for a in course.ancestors for c in a.introduced_by()}
     introduced_at = {c: i for i, s in enumerate(course.steps) if s.kind == "lesson" for c in s.introduces}
     for i, s in enumerate(course.steps):
         for c in s.requires:
+            if c in known:
+                continue
             where = f"{s.kind} {s.slug} (module {s.module})"
             if c not in introduced_at:
                 problems.append(f"{where}: requires {c!r}, which no lesson introduces")
@@ -493,11 +548,17 @@ def _part_of_step(course: Course) -> dict[Step, Part]:
     return {s: p for p in course.parts for m in p.modules for s in m.steps}
 
 
-def _ids_by_part(cert: str, questions: list[dict]) -> dict[str, set[int]]:
-    """Part slug -> the certificate's questions of its catalogue section."""
+def _covered_before(course: Course, q: dict) -> str | None:
+    """The certificate of the course it extends that already covers `q`."""
+    return next((a.cert for a in course.ancestors if a.cert in q["tags"]), None)
+
+
+def _ids_by_part(course: Course, questions: list[dict]) -> dict[str, set[int]]:
+    """Part slug -> the questions of its catalogue section that the course must
+    cover: the certificate's, less those of the courses it extends."""
     out: dict[str, set[int]] = {slug: set() for slug in SECTION_OF_PART}
     for q in questions:
-        if cert in q["tags"]:
+        if course.cert in q["tags"] and not _covered_before(course, q):
             out[catalogue.part_of(q["section"])].add(q["id"])
     return out
 
@@ -512,7 +573,7 @@ def _check_coverage(course: Course, questions: list[dict], problems: list[str]) 
     for qid, n in sorted(used.items(), key=lambda kv: kv[0] or 0):
         if n > 1:
             problems.append(f"question {qid} is practised by {n} steps; each exactly once")
-    for part, ids in _ids_by_part(course.cert, questions).items():
+    for part, ids in _ids_by_part(course, questions).items():
         for qid in sorted(ids - set(used)):
             problems.append(
                 f"question {qid} ({course.cert.upper()}, section {SECTION_OF_PART[part]}.x)"
@@ -536,6 +597,8 @@ def _check_question_shape(course: Course, questions: list[dict], problems: list[
             continue
         if course.cert not in q["tags"]:
             problems.append(f"{where}: question is not {course.cert.upper()} tagged (tags {q['tags']})")
+        elif before := _covered_before(course, q):
+            problems.append(f"{where}: question belongs to the {before.upper()} course")
         part = part_of[s]
         if catalogue.part_of(q["section"]) != part.slug:
             problems.append(
@@ -704,7 +767,7 @@ def _check_files(course: Course, problems: list[str]) -> None:
 
     if course.de == "on":
         for gap in german_gaps(course):
-            problems.append(f"COURSE_DE=on: German is missing: {gap}")
+            problems.append(f"{de_variable(course.cert)}=on: German is missing: {gap}")
 
     module_pages = {m.slug: {s.slug for s in m.steps if s.kind != "practice"} for m in course.modules}
     for path in sorted(course_dir.rglob("*.md")):
@@ -841,13 +904,27 @@ def _check_figures(fr: pathlib.Path, de: pathlib.Path, problems: list[str]) -> N
             problems.append(f"{where}: figure {i} differs from the French drawing at {diff}")
 
 
+def _parent(
+    raw: dict, cert: str, course_dir: pathlib.Path, questions: list[dict], problems: list[str]
+) -> Course | None:
+    """The course a curriculum extends, from the directory next to its own."""
+    parent = raw.get("extends")
+    if parent not in _lower_certs(cert):
+        return None  # none, or one that check 1 refused
+    course, own = _check(parent, course_dir.parent / parent, questions, de_setting(parent))
+    if own:
+        n = f"{len(own)} problem{'s' * (len(own) > 1)}"
+        problems.append(f"{CURRICULUM}: extends {parent!r}, which does not validate ({n})")
+    return course
+
+
 def _check(
     cert: str, course_dir: pathlib.Path, questions: list[dict], de: str = "off"
 ) -> tuple[Course | None, list[str]]:
     """Run checks 1-7. Returns the parsed course (possibly partial) and every problem."""
     problems: list[str] = []
     if de not in DE_MODES:
-        return None, [f"COURSE_DE must be one of {', '.join(DE_MODES)}, got {de!r}"]
+        return None, [f"{de_variable(cert)} must be one of {', '.join(DE_MODES)}, got {de!r}"]
     path = course_dir / CURRICULUM
     try:
         raw = _yaml_load(path.read_text())
@@ -858,7 +935,7 @@ def _check(
     course = _parse(raw, cert, course_dir, problems)
     if course is None:
         return None, problems
-    course = replace(course, de=de)
+    course = replace(course, de=de, extends=_parent(raw, cert, course_dir, questions, problems))
     course = replace(course, notes_de_omitted=_parse_omitted(course, problems))
     _check_uniqueness(course, problems)
     _check_order(course, problems)
@@ -893,7 +970,7 @@ def report(course: Course) -> list[str]:
             lines.append(f" Part {current.number} ({current.slug})")
         known = [introduced_at[c] for c in s.requires if c in introduced_at]
         if not known:
-            lines.append(f"  ? {s.slug:<5} {s.module:<21} requires nothing introduced")
+            lines.append(f"  ? {s.slug:<5} {s.module:<21} requires nothing this course introduces")
             continue
         last = max(known)
         between = [t.slug for t in steps[last + 1 : i] if t.kind == "lesson"]
@@ -980,9 +1057,16 @@ def note_untranslated(course: Course, step: Step, lang: str) -> bool:
 # --- entry points ------------------------------------------------------------
 
 
-def de_setting() -> str:
-    """COURSE_DE from the environment; `off` when unset (LEARN-DE §2.2)."""
-    return os.environ.get("COURSE_DE", "").strip() or "off"
+def de_variable(cert: str) -> str:
+    """The environment variable of a course's German setting. Each course has
+    its own, so that BASE can be `on` before another is translated."""
+    return "COURSE_DE" if cert == BASE else f"COURSE_{cert.upper()}_DE"
+
+
+def de_setting(cert: str = BASE) -> str:
+    """The course's German setting from the environment; `off` when unset
+    (LEARN-DE §2.2)."""
+    return os.environ.get(de_variable(cert), "").strip() or "off"
 
 
 def _inputs(
@@ -994,7 +1078,7 @@ def _inputs(
         cert,
         course_dir or COURSES_DIR / cert,
         questions if questions is not None else catalogue.load().questions,
-        de if de is not None else de_setting(),
+        de if de is not None else de_setting(cert),
     )
 
 
@@ -1006,7 +1090,7 @@ def validate(
     cert: str = BASE,
 ) -> list[str]:
     """Return every problem found; empty means the course is sound. The
-    directory defaults to the certificate's own, `de` to COURSE_DE."""
+    directory defaults to the certificate's own, `de` to its setting."""
     return _check(*_inputs(cert, course_dir, questions, de))[1]
 
 
@@ -1032,28 +1116,38 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--de",
         choices=DE_MODES,
-        help="validate as with this COURSE_DE (default: the environment's, else off)",
+        help="validate BASE as with this COURSE_DE (default: the environment's, else off)",
     )
     args = parser.parse_args(argv)
 
-    course, problems = _check(*_inputs(BASE, None, None, args.de))
+    ok = True
+    for i, cert in enumerate(CERTS):
+        if i and args.report:
+            print()
+        ok &= _validate_and_print(cert, args.de if cert == BASE else None, args.report)
+    return 0 if ok else 1
+
+
+def _validate_and_print(cert: str, de: str | None, with_report: bool) -> bool:
+    """One course's problems, counts and, if asked, review report; whether it is sound."""
+    course, problems = _check(*_inputs(cert, None, None, de))
     for p in problems:
-        print(f"  {p}")
+        print(f"  {cert.upper()}: {p}")
     if course is not None:
         n = {k: sum(1 for s in course.steps if s.kind == k) for k in ("lesson", "practice", "learn-more")}
         print(
-            f"{len(course.parts)} parts | {len(course.modules)} modules | {n['lesson']} lessons"
-            f" | {n['practice']} practice steps | {len(course.introduced_by())} concepts"
-            f" | {len(problems)} problems"
+            f"{cert.upper()}: {len(course.parts)} parts | {len(course.modules)} modules"
+            f" | {n['lesson']} lessons | {n['practice']} practice steps"
+            f" | {len(course.introduced_by())} concepts | {len(problems)} problems"
         )
-        if args.report:
+        if with_report:
             print()
             print("\n".join(report(course)))
             gaps = german_gaps(course)
             print()
-            print(f"German still missing (COURSE_DE={course.de}; empty before `on`): {len(gaps)}")
+            print(f"German still missing ({de_variable(cert)}={course.de}; empty before `on`): {len(gaps)}")
             print("\n".join(f"  {g}" for g in gaps) or "  (none)")
-    return 1 if problems else 0
+    return not problems
 
 
 if __name__ == "__main__":

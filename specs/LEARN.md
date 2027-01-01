@@ -161,7 +161,8 @@ modules:
 A new module, `app/course.py`, both loads the course for the app and, run as
 `uv run python -m app.course`, validates it. It is wired into `mise run
 verify` next to `app/annotations.py`, and any failure fails the task. It
-checks:
+checks (as first built for BASE, part 1; `LEARN-2-3.md` §2.3 extends the checks
+to every part, `LEARN-NOVICE.md` §2.1 to a course that extends another):
 
 1. **Schema.** Only known keys; `cert: base`, `part: technique`; every slug
    well-formed; each step is exactly one of the three kinds.
