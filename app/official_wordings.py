@@ -1,8 +1,9 @@
 """Other official wordings of open-question answers (specs/LEARN-2-3.md §4.5).
 
 `data/official_wordings.yaml` holds, per question and sub-item, the ILR guide's
-wording where it differs from the catalogue's reference answer, and the few
-forms the project owner decided to accept or refuse. The LLM grader
+wording where it differs from the catalogue's reference answer, the few
+forms the project owner decided to accept or refuse, and notes on how to
+count an answer's elements where a golden grading case showed the need. The LLM grader
 receives them with the reference, so it neither rejects the guide's wording
 nor contradicts the guide's facts. An entry is French unless it says `lang:
 de`. The guide is in French only, so a German answer is graded against the
@@ -25,6 +26,7 @@ PATH = ROOT / "data" / "official_wordings.yaml"
 
 LANGS = ("fr", "de")
 DECISION = re.compile(r"decision \d{4}-\d{2}-\d{2}$")
+GOLDEN_CASE = re.compile(r"golden case \d+-\S+$")
 GUIDE_OR_DECISION = re.compile(r"ilr-guide-2023 p\.|decision \d{4}-\d{2}-\d{2}$")
 
 
@@ -86,9 +88,13 @@ def check(questions: list[dict], path: pathlib.Path = PATH) -> list[str]:
                     problems.append(f"{where}: `lang` must be one of {', '.join(LANGS)}, got {lang!r}")
                 elif lang == "de" and not DECISION.match(str(w.get("source", ""))):
                     problems.append(f"{where}: a German entry's `source` must be `decision YYYY-MM-DD`")
-                elif not GUIDE_OR_DECISION.match(str(w.get("source", ""))):
+                elif not (
+                    GUIDE_OR_DECISION.match(str(w.get("source", "")))
+                    or ("note" in w and GOLDEN_CASE.match(str(w.get("source", ""))))
+                ):
                     problems.append(
-                        f"{where}: `source` must be `ilr-guide-2023 p.N §x` or `decision YYYY-MM-DD`"
+                        f"{where}: `source` must be `ilr-guide-2023 p.N §x`, `decision YYYY-MM-DD`"
+                        " or, for a note, `golden case ID`"
                     )
                 elif "text" in w and w["text"].strip() == _reference(refs[item_no], lang).strip():
                     problems.append(f"{where}: the same as the catalogue's reference")

@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import pathlib
+import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+import grading_fixtures
 
 from app import official_wordings
 from app.catalogue import load as load_catalogue
@@ -79,5 +83,34 @@ def test_lookup_keeps_the_languages_apart(tmp_path, monkeypatch):
 
 def test_the_novice_regulation_rows_where_guide_and_catalogue_differ_are_covered():
     """specs/LEARN-NOVICE.md §1.3, regulation part."""
-    for qid in (491, 493, 501, 503, 504):
-        assert official_wordings.for_item(qid, 0, "fr") or official_wordings.notes_for_item(qid, 0, "fr"), qid
+    required = {
+        491: ["ECC (05)06 et le rapport ERC 32"],
+        493: ["toutes les bandes", "5351,5-5366,5 kHz"],
+        501: ["ECC REC (05)06", "TR 61-01"],
+        503: ["plus de 50 W", "50 W ou plus", "à partir de 50 W"],
+        504: ["classe 3", "classe 1", "deux classes"],
+    }
+    for qid, phrases in required.items():
+        given = " ".join(
+            official_wordings.for_item(qid, 0, "fr") + official_wordings.notes_for_item(qid, 0, "fr")
+        )
+        for phrase in phrases:
+            assert phrase in given, f"{qid}: {phrase}"
+
+
+def test_a_note_may_rest_on_a_golden_case_but_a_wording_may_not(tmp_path):
+    path = tmp_path / "w.yaml"
+    path.write_text(
+        "508:\n  0:\n    - {note: n, source: golden case 508-no}\n"
+        "    - {text: t, source: golden case 508-no}\n"
+        "    - {lang: de, note: n, source: golden case 508-no}\n"
+    )
+    problems = official_wordings.check(load_catalogue().questions, path)
+    assert len(problems) == 2, problems
+    assert all("508 item 0" in p and "`source` must be" in p for p in problems)
+
+
+def test_every_golden_case_a_note_rests_on_exists():
+    ids = {c[0] for c in grading_fixtures.CASES}
+    named = re.findall(r"source: golden case (\S+)", official_wordings.PATH.read_text())
+    assert named and set(named) <= ids, set(named) - ids

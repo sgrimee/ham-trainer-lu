@@ -19,6 +19,9 @@
 #
 # An entry may be a `note` instead of a `text`: a fact from the guide the grader
 # must apply, such as a neighbouring code's meaning that is a wrong answer here.
+# A note may also say how to count the reference's own elements, where a golden
+# case went wrong without it: its source is then that case, `golden case ID`
+# (tests/grading_fixtures.py), since neither the guide nor the owner says so.
 #
 # Only differences belong here: a wording the catalogue already has adds
 # nothing. tests/test_official_wordings.py checks every entry against the
@@ -155,15 +158,20 @@
       note: "Das „www.“ ist freiwillig: itu.org, www.itu.org, itu.int und www.itu.int sind alle richtig, das Element ist vorhanden und nicht near."
       source: decision 2026-09-27
 
+478:
+  0:
+    - note: "« La radio » pour « radiocommunication » est du français courant : l'élément est présent et pas near."
+      source: golden case 478-partial
+
 479:
   0:
     - note: "L'adresse du guide est www.iaru.org. Le « www. » est facultatif, comme pour le site de l'UIT (question 476) : iaru.org est l'élément, présent et pas near."
-      source: ilr-guide-2023 p.36 §5.5
+      source: golden case 479-para
 
 484:
   0:
     - note: "Deux éléments, comme dans la définition du guide : l'usage de satellites de la Terre (« des satellites » suffit pour les « stations spatiales situées sur des satellites ») et les mêmes fins que le service d'amateur. « Service radio » vaut « service de radiocommunication » ; ce n'est pas un élément à part."
-      source: ilr-guide-2023 p.34 §5.3.1
+      source: golden case 484-para
 
 485:
   0:
@@ -173,7 +181,7 @@
 486:
   0:
     - note: "Le guide définit le service d'amateur par satellite comme un service « faisant usage de stations spatiales situées sur des satellites de la Terre pour les mêmes fins que le service d'amateur ». Une station d'amateur décrite par cet usage des satellites (« qui communique par satellite ») est donc l'élément, présent et pas near. Sans le satellite, c'est la station d'amateur, une autre définition : l'élément est absent."
-      source: ilr-guide-2023 p.34 §5.3.1
+      source: golden case 486-words
 
 490:
   0:
@@ -191,7 +199,7 @@
     - text: "Les radioamateurs, titulaires d'un certificat de cette classe, peuvent faire usage de toutes les bandes de fréquences attribuées au service d'amateur (cf. Annexe 5.1.4). La puissance à la sortie de l'émetteur est limitée à 100 W PEP dans l'année qui suit l'obtention du certificat HAREC. Par après, la puissance est limitée à 1000 W PEP."
       source: ilr-guide-2023 p.9 §2.1
     - note: "Le guide présente l'usage de toutes les bandes du service d'amateur comme un droit à part entière du certificat HAREC : c'est un élément séparé, présent dès que la réponse le dit, même si elle se trompe sur les équipements. Les limites de puissance du guide (100 W PEP la première année, puis 1000 W PEP) sont exactes : les ajouter n'est jamais une affirmation fausse."
-      source: ilr-guide-2023 p.9 §2.1
+      source: golden case 492-wrong
 
 493:
   0:
@@ -208,8 +216,8 @@
   0:
     - text: "Les titulaires d'un certificat de cette classe peuvent opérer une station du service d'amateur dans les bandes de fréquences suivantes : 144-146 MHz (2m), 430-440 MHz (70cm) et 28000-29700 kHz (10m). Le certificat de BASE limite le niveau de la puissance radioélectrique à 25W PEP à la sortie de l'émetteur. Seules les antennes de type dipôle, l'antenne vertical ground plane en quart d'onde et les antennes exploitant au maximum 2 éléments rayonnants sont autorisées, le gain d'antenne est inférieur à 3 dBd."
       source: ilr-guide-2023 p.9 §2.1
-    - note: "Le guide définit la puissance PEP comme celle mesurée à la sortie de l'émetteur : « 25 W » sans l'une ou l'autre de ces précisions désigne la même limite, l'élément est présent et pas near."
-      source: ilr-guide-2023 p.33 §5.3.1
+    - note: "Le guide définit la puissance PEP comme celle mesurée à la sortie de l'émetteur : « 25 W » sans l'une ou l'autre de ces précisions désigne la même limite, l'élément est présent et pas near. Le règlement ILR/F24/1 (art. 5) interdit aussi au certificat de BASE le matériel fait soi-même et la modification du matériel. Ajouter cette interdiction, ou les limites de bandes et d'antennes du guide, est juste : ce n'est jamais une affirmation fausse."
+      source: golden case 494-para
 
 495:
   0:
@@ -224,14 +232,14 @@
     - text: "La détention d'une licence facilite l'exploitation temporaire de stations radioamateur, en portable ou en mobile, dans un certain nombre de pays qui appliquent la Recommandation ECC REC (05)06 pour le certificat du type NOVICE ou la Recommandation TR 61-01 pour le certificat du type HAREC. Le radioamateur luxembourgeois, détenteur d'un certificat du type NOVICE ou HAREC, qui entend émettre dans un tel pays doit utiliser un indicatif formé du préfixe du pays visité, suivi de son indicatif luxembourgeois. Les détenteurs d'un certificat d'opérateur de BASE ne sont pas autorisés à émettre à l'étranger."
       source: ilr-guide-2023 p.14 §3.5
     - note: "Que ce soit possible seulement dans les pays qui appliquent une recommandation de la CEPT est un élément à lui seul, présent même si la réponse ne nomme pas les recommandations ; leurs noms (T/R 61-01 pour HAREC, ECC/REC (05)06 pour NOVICE) manquent alors."
-      source: ilr-guide-2023 p.14 §3.5
+      source: golden case 501-partial
 
 502:
   0:
     - text: "La liste des pays concernés est disponible sur le site Internet de l'ECC."
       source: ilr-guide-2023 p.14 §3.5
     - note: "L'ECC est le comité de la CEPT : son site et celui de la CEPT valent l'un pour l'autre. L'adresse du guide est www.cept.org ; cept.org seul, sans « www. », est l'élément, présent et pas near."
-      source: ilr-guide-2023 p.36 §5.5
+      source: golden case 502-para
 
 503:
   0:
@@ -239,15 +247,15 @@
       source: ilr-guide-2023 p.12 §3.1
     - note: "Le catalogue dit « supérieure à 50 W », le guide « supérieur ou égal à 50 W » : « plus de 50 W », « 50 W ou plus » et « à partir de 50 W » sont tous justes, jamais une affirmation fausse. Tout autre seuil est faux."
       source: decision 2027-01-01
-    - note: "Deux éléments, comme au §3.1 du guide : oui, il faut cette autorisation, et le seuil de 50 W à l'entrée de l'antenne. « Selon la puissance », sans seuil, ne donne que le premier. Ne pas rappeler la licence de l'Institut n'est pas un oubli : la question ne parle que de l'Administration de l'environnement."
-      source: ilr-guide-2023 p.12 §3.1
+    - note: "Deux éléments : oui, il faut cette autorisation, et le seuil de 50 W. Ne pas préciser « à l'entrée de l'antenne » n'est pas un oubli. « Selon la puissance », sans seuil, ne donne que le premier. Ne pas rappeler la licence de l'Institut n'est pas un oubli : la question ne parle que de l'Administration de l'environnement."
+      source: golden case 503-terse
 
 504:
   0:
     - text: "Tout émetteur d'ondes électromagnétiques ou tout ensemble d'émetteurs d'ondes électromagnétiques installés sur un même site, dont le total des puissances maximales fournies à l'entrée des antennes ou du système d'antennes est supérieur ou égal à 50 W (17 dBW) et inférieur à 2500 W (34 dBW), appartient à la classe 3. Tout émetteur d'ondes électromagnétiques ou tout ensemble d'émetteurs d'ondes électromagnétiques installés sur un même site, dont le total des puissances maximales fournies à l'entrée des antennes ou du système d'antennes est supérieur ou égal à 2500W, appartient à la classe 1."
       source: ilr-guide-2023 p.12 §3.1
     - note: "Le guide ne décrit que les classes 1 et 3, mais il y en a trois : « deux classes » est une réponse fausse."
-      source: decision 2027-01-01
+      source: golden case 504-wrong
 
 506:
   0:
@@ -261,8 +269,8 @@
 
 508:
   0:
-    - note: "Le guide ne parle d'émettre à l'étranger, selon les recommandations de la CEPT, que pour le radioamateur titulaire d'un certificat, pas pour une station de groupe. Trois éléments : « non », présent même sans explication ; les recommandations de la CEPT ne s'appliquent pas à cette station ; elle ne s'utilise qu'au Luxembourg."
-      source: ilr-guide-2023 p.14 §3.5
+    - note: "Trois éléments : « non », présent même sans explication ; les recommandations de la CEPT ne s'appliquent pas à la station de groupe ; elle ne s'utilise qu'au Luxembourg."
+      source: golden case 508-no
 
 509:
   0:

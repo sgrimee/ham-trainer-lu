@@ -8,7 +8,7 @@
     mise run eval-grader --set parts-2-3                  # BASE parts 2-3 only (LEARN-2-3 §4.5)
     mise run eval-grader --set novice-regulation          # NOVICE part 3 (LEARN-NOVICE §4)
     mise run eval-grader --set german                     # German answers (LEARN-DE §2.5)
-    mise run eval-grader --set all                        # golden (parts 2-3 included) and spelling
+    mise run eval-grader --set all                        # every golden case, and spelling
 
 Reads LLM_BASE_URL / LLM_API_KEY / LLM_MODEL from the environment, which mise
 autoloads from .env. Needs a key and spends a few cents per model, so it is
