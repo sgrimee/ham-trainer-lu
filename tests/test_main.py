@@ -10,8 +10,25 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
+import pytest
+
+from app.grader import GradeResult
+from app.main import app
 from app.store import Store
-from app.web import cat
+from app.web import cat, get_llm_grader
+
+
+class RecordingGrader:
+    """Stands in for the LLM: accepts every answer and keeps what it was sent."""
+
+    model = "fake"
+
+    def __init__(self):
+        self.candidates: list[str] = []
+
+    async def grade(self, *, candidate: str, **_):
+        self.candidates.append(candidate)
+        return GradeResult([{"element": "e", "present": True, "note": ""}], [], "", "llm", self.model)
 
 
 def _create_study_attempt(client, **overrides) -> str:
@@ -271,7 +288,6 @@ def test_the_grader_charges_each_client_address_separately():
     import httpx2 as httpx
 
     from app.grader import LLMGrader
-    from app.web import get_llm_grader
 
     grader = LLMGrader("http://llm", "key", "fake", 5.0, httpx.AsyncClient())
 
@@ -310,19 +326,32 @@ def test_deleting_a_learner_deletes_their_attempts(client, store: Store):
     assert store.get_attempt(attempt_id) is None
 
 
-def test_open_answers_are_cut_to_the_maximum_length(client, store: Store):
-    from app.web import MAX_ANSWER_CHARS
-
-    attempt_id = _create_study_attempt(client)
+@pytest.mark.parametrize("typed", ["x" * 1000, "x" * 5000], ids=["at the limit", "cut"])
+def test_open_answers_are_stored_and_graded_up_to_1000_characters(client, store: Store, typed):
+    grader = RecordingGrader()
+    app.dependency_overrides[get_llm_grader] = lambda: grader
+    attempt_id = _create_study_attempt(client, tag="novice")
     attempt = store.get_attempt(attempt_id)
     assert attempt is not None
-    qid = next(q for q in attempt["question_ids"] if cat.get(q)["kind"] == "open")
-    n = attempt["question_ids"].index(qid) + 1
-    item_no = cat.get(qid)["answer"][0]["item_no"]
-    assert f'maxlength="{MAX_ANSWER_CHARS}"' in client.get(f"/attempts/{attempt_id}/q/{n}").text
-    client.post(f"/attempts/{attempt_id}/q/{n}/answer", data={f"item_{item_no}": "x" * 5000})
-    stored = store.responses(attempt_id)[qid]["answer"][str(item_no)]
-    assert stored == "x" * MAX_ANSWER_CHARS
+    n = attempt["question_ids"].index(475) + 1
+    page = client.get(f"/attempts/{attempt_id}/q/{n}").text
+    assert re.search(r'name="item_0"[^>]* maxlength="1000"', page)
+    client.post(f"/attempts/{attempt_id}/q/{n}/answer", data={"item_0": typed})
+    assert store.responses(attempt_id)[475]["answer"]["0"] == "x" * 1000
+    assert grader.candidates == ["x" * 1000]
+    assert store.grades(attempt_id)[475][0]["verdict"] == "correct"
+
+
+def test_a_line_break_counts_once_towards_the_limit_as_in_the_browser(client, store: Store):
+    """`maxlength` counts a line break as one character, but a form submits
+    it as two (CRLF): an answer that fits the field must not lose its end."""
+    attempt_id = _create_study_attempt(client, tag="novice")
+    attempt = store.get_attempt(attempt_id)
+    assert attempt is not None
+    n = attempt["question_ids"].index(493) + 1
+    typed = "- 1810 kHz\n" * 90 + "100 W max."  # 1000 characters, 90 of them line breaks
+    client.post(f"/attempts/{attempt_id}/q/{n}/answer", data={"item_0": typed.replace("\n", "\r\n")})
+    assert store.responses(attempt_id)[493]["answer"]["0"] == typed
 
 
 def _answer_mcq(client, store: Store, attempt_id: str, qid: int, right: bool, **extra) -> int:

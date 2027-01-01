@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from app.catalogue import load, localized, part_of
+from app.grader import MAX_ANSWER_CHARS
 
 
 def test_loads_509_questions_with_no_invariant_violations():
@@ -44,3 +45,16 @@ def test_localized_both_returns_one_cell_per_language():
     cells = localized(cell, "both")
     assert [c["lang"] for c in cells] == ["fr", "de"]
     assert all(not c["fallback"] for c in cells)
+
+
+def test_every_novice_reference_answer_fits_the_answer_limit():
+    """A candidate must be able to type the official answer (specs/LEARN-NOVICE.md §4)."""
+    lengths = {
+        (q["id"], item["item_no"], lang): len(text)
+        for q in load().filter("novice")
+        if q["kind"] == "open"
+        for item in q["answer"]
+        for lang, text in item["text"].items()
+    }
+    assert {lang for _, _, lang in lengths} == {"fr", "de"}
+    assert {key: n for key, n in lengths.items() if n > MAX_ANSWER_CHARS} == {}
