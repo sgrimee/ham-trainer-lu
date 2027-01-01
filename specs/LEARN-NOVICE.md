@@ -5,8 +5,8 @@ course to the NOVICE exam. Everything those plans settled still holds
 (steps, concept graph, retry until correct, one idea per lesson, official /
 near / wrong); this plan covers only what NOVICE changes.
 
-Status: **plan agreed 2027-01-01** (§7); phase 1 (structure) is built,
-except the *check* row of §1.3 (Q437), which still needs its source; no prose yet. §3's tables were checked by script
+Status: **plan agreed 2027-01-01** (§7); phase 1 (structure) is built;
+no prose yet. §3's tables were checked by script
 against `data/questions.jsonl` and the BASE curriculum: every question is
 placed once, in its own part, and no concept is required before it is
 introduced.
@@ -49,8 +49,8 @@ the certificates' standards, where Q491 expects ERC Report 32 and T/R 61-02.
 ### 1.3 Where the catalogue, the guide and the truth disagree
 
 `LEARN.md` §4.4 applies: the lesson gives both versions before the question,
-and the step gets an answer note. Rows marked *check* rest on general
-knowledge and need a source before the lesson is written.
+and the step gets an answer note. A row marked *check* would rest on
+general knowledge and need a source before the lesson is written; none is left.
 
 | Q | Issue | Treatment |
 |---|---|---|
@@ -61,6 +61,7 @@ knowledge and need a source before the lesson is written.
 | 457 | Expects /M and /P; guide §4.3 adds /MM and /AM, which BASE already teaches. | Accept them as additions, not errors. |
 | 491, 501 | Certificate standards (T/R 61-02, ERC 32, ECC 089) against operating abroad (T/R 61-01, ECC/REC (05)06). The guide §2.1 links NOVICE to both (05)06 and ERC 32. | Two lessons, one contrast table. |
 | 418 | "Atténuateur" is the measure that does not help the receiver. It can in fact relieve an overloaded one, but weakens the wanted signal too. | State both; exam answer named. |
+| 283 | Expects a band-pass at the 80 m transmitter. The unwanted signals are harmonics, so a low-pass would also stop them, but it is not among the options. | Teach both; exam answer named. |
 | 284 | Expects a high-pass at the FM receiver. That cures overload by the 6 m signal. But 100.7 MHz is twice 50.35 MHz: a second harmonic would pass the filter and must be stopped at the transmitter. | Teach the question "overload or harmonic?"; note on 284. |
 | 141, 142 | Parallel diodes do not share current equally, nor series diodes voltage, without balancing resistors. The French "résistance au courant" means current rating. | Lesson says so; note. |
 | 373 | Defines HF propagation as ionospheric reflection only; Q391 needs the ground wave. | Name both; exam answer named. |
@@ -68,7 +69,7 @@ knowledge and need a source before the lesson is written.
 | 95, 96 | The two drawings are nearly identical: AM at 100 % and two-tone SSB. | Dedicated lesson `deux-tons-en-ssb`. |
 | 396 | "Mesureur de trempage de la grille" is a literal translation of *grid dip meter* (already met in 395). | Teach "dipmètre", name the exam's word. |
 | 414 | Analogue cable TV, channel S6. | Teach as history; the idea (a leaking cable) still holds. |
-| 437 | Expects 6 mm diameter copper. Current lightning standards appear to ask for more. *check* | Exam answer named; never presented as installation advice. |
+| 437 | Expects 6 mm diameter copper. EN 62305-3:2006, table 6, asks for 8 mm (50 mm²) for solid round copper air-termination and down conductors; its note 7 allows 6 mm (28 mm²) only where mechanical strength does not matter ([text](https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40164799/I_71_OEVE_OENORM_EN_62305-3_2008-01-01.pdf), in German). Later editions not checked. | Exam answer named, 8 mm given as the standard's normal value; never presented as installation advice. |
 | 59–61, 323 | Options are rounded (82.2 m, 7058 kHz, 20.30 m for a computed 20.28). | Lesson says to pick the nearest option. |
 
 ## 2. Where NOVICE goes
