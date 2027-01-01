@@ -428,7 +428,7 @@ The change therefore reaches well beyond BASE: every open question the
 trainer grades can now report near elements, and counting them as missing
 lowers mock-exam scores across all three certificates compared with today.
 The risk is false "near" flags on NOVICE and HAREC questions, whose
-references are longer and more loosely worded; `--set all` covers them, and
+references are longer and more loosely worded; the golden cases cover them, and
 its results are compared with today's before the change ships.
 
 The trainer's golden cases (`tests/grading_fixtures.py`) covered 452, 495,
@@ -440,8 +440,8 @@ catalogue exactly as the app sends them, and hold the reference answer
 the guide's wording where it differs (§1.3: `correct`), and the classic
 wrong answers (QRN answered as QRM, "l'ILR" for 489, 100 W for BASE's power,
 SOS for the voice distress signal). `mise run eval-grader --set parts-2-3`
-runs them alone. `mise run eval-grader
---set all` must pass before the course ships these parts, and again after
+runs them alone. `mise run eval-grader`
+must pass before the course ships these parts, and again after
 any prompt or model change. It needs a key and costs a few cents, so it
 stays out of `mise run verify`, as today.
 
@@ -677,7 +677,7 @@ plan.
 ## 10. Still to decide
 
 - **449.4-near (§4.5)**: slang for "puissance" is graded wrong, not near
-  (same score, no hint). The gate asks `--set all` to pass; whether this
+  (same score, no hint). The gate asks `mise run eval-grader` to pass; whether this
   label-only miss blocks shipping parts 2–3 is open.
 - **NOVICE's bands** (found in phase 3): the guide §2.1 gives NOVICE "toutes
   les bandes", règlement ILR/F24/1 art. 4 a list (600 m, 160 m, 80 m, 15 m,

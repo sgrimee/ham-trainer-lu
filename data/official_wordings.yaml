@@ -1,4 +1,5 @@
-# Other official wordings of open-question answers (specs/LEARN-2-3.md §1.3, §4.5).
+# Other official wordings of open-question answers (specs/LEARN-2-3.md §1.3, §4.5; for NOVICE,
+# specs/LEARN-NOVICE.md §1.3).
 #
 # The ILR marks against its catalogue and its guide. Where the guide words an
 # answer differently from the catalogue, or states a fact the catalogue's answer
@@ -18,6 +19,9 @@
 #
 # An entry may be a `note` instead of a `text`: a fact from the guide the grader
 # must apply, such as a neighbouring code's meaning that is a wrong answer here.
+# A note may also say how to count the reference's own elements, where a golden
+# case went wrong without it: its source is then that case, `golden case ID`
+# (tests/grading_fixtures.py), since neither the guide nor the owner says so.
 #
 # Only differences belong here: a wording the catalogue already has adds
 # nothing. tests/test_official_wordings.py checks every entry against the
@@ -154,11 +158,66 @@
       note: "Das „www.“ ist freiwillig: itu.org, www.itu.org, itu.int und www.itu.int sind alle richtig, das Element ist vorhanden und nicht near."
       source: decision 2026-09-27
 
+478:
+  0:
+    - note: "« La radio » pour « radiocommunication » est du français courant : l'élément est présent et pas near."
+      source: golden case 478-partial
+
+479:
+  0:
+    - note: "L'adresse du guide est www.iaru.org. Le « www. » est facultatif, comme pour le site de l'UIT (question 476) : iaru.org est l'élément, présent et pas near."
+      source: golden case 479-para
+
+484:
+  0:
+    - note: "Deux éléments, comme dans la définition du guide : l'usage de satellites de la Terre (« des satellites » suffit pour les « stations spatiales situées sur des satellites ») et les mêmes fins que le service d'amateur. « Service radio » vaut « service de radiocommunication » ; ce n'est pas un élément à part."
+      source: golden case 484-para
+
+485:
+  0:
+    - text: "station d'amateur : un ou plusieurs émetteurs ou récepteurs, ou un ensemble d'émetteurs et de récepteurs, y compris les appareils, nécessaires pour assurer le service d'amateur en un emplacement donné"
+      source: ilr-guide-2023 p.34 §5.3.1
+
+486:
+  0:
+    - note: "Le guide définit le service d'amateur par satellite comme un service « faisant usage de stations spatiales situées sur des satellites de la Terre pour les mêmes fins que le service d'amateur ». Une station d'amateur décrite par cet usage des satellites (« qui communique par satellite ») est donc l'élément, présent et pas near. Sans le satellite, c'est la station d'amateur, une autre définition : l'élément est absent."
+      source: golden case 486-words
+
 490:
   0:
     - lang: de
       note: "BASE, BASE-Zertifikat, Basiszertifikat und BASIC bezeichnen das Grundzertifikat: das Element ist vorhanden und nicht near."
       source: decision 2026-09-27
+
+491:
+  0:
+    - text: "Le certificat de BASE est établi en conformité avec le rapport ECC 89 de la CEPT. Le certificat NOVICE est établi en conformité avec la recommandation ECC (05)06 et le rapport ERC 32 de la CEPT. Le certificat HAREC est établi en conformité avec la Recommandation CEPT T/R 61-02."
+      source: ilr-guide-2023 p.8 §1.2.1
+
+492:
+  0:
+    - text: "Les radioamateurs, titulaires d'un certificat de cette classe, peuvent faire usage de toutes les bandes de fréquences attribuées au service d'amateur (cf. Annexe 5.1.4). La puissance à la sortie de l'émetteur est limitée à 100 W PEP dans l'année qui suit l'obtention du certificat HAREC. Par après, la puissance est limitée à 1000 W PEP."
+      source: ilr-guide-2023 p.9 §2.1
+    - note: "Le guide présente l'usage de toutes les bandes du service d'amateur comme un droit à part entière du certificat HAREC : c'est un élément séparé, présent dès que la réponse le dit, même si elle se trompe sur les équipements. Les limites de puissance du guide (100 W PEP la première année, puis 1000 W PEP) sont exactes : les ajouter n'est jamais une affirmation fausse."
+      source: golden case 492-wrong
+
+493:
+  0:
+    - text: "Le certificat NOVICE limite le niveau de la puissance à 100 W PEP à la sortie de l'émetteur. Les titulaires d'un certificat NOVICE doivent utiliser des équipements conformes aux normes CE et ne sont pas autorisés à utiliser des équipements radioamateurs autoproduits ni à faire des modifications sur leurs équipements radioamateurs."
+      source: ilr-guide-2023 p.9 §2.1
+    - note: "Le tableau du guide ne donne rien à NOVICE sur 2200, 40, 30, 20, 17 et 12 m : nommer ces bandes comme celles qui manquent par rapport à HAREC exprime la même restriction. Il donne à NOVICE 5351,5-5366,5 kHz (60 m), que la référence ne nomme pas : citer aussi cette bande est juste, ce n'est pas une affirmation fausse."
+      source: ilr-guide-2023 p.29 §5.1.4
+    # The guide's §2.1 gives NOVICE "toutes les bandes"; règlement ILR/F24/1,
+    # art. 4, and the guide's own table do not (specs/LEARN-NOVICE.md §1.3).
+    - note: "Pour les bandes de NOVICE, le règlement ILR/F24/1 (art. 4) fait foi, et la référence le suit : dire que NOVICE a toutes les bandes, comme HAREC, est une affirmation fausse."
+      source: decision 2027-01-01
+
+494:
+  0:
+    - text: "Les titulaires d'un certificat de cette classe peuvent opérer une station du service d'amateur dans les bandes de fréquences suivantes : 144-146 MHz (2m), 430-440 MHz (70cm) et 28000-29700 kHz (10m). Le certificat de BASE limite le niveau de la puissance radioélectrique à 25W PEP à la sortie de l'émetteur. Seules les antennes de type dipôle, l'antenne vertical ground plane en quart d'onde et les antennes exploitant au maximum 2 éléments rayonnants sont autorisées, le gain d'antenne est inférieur à 3 dBd."
+      source: ilr-guide-2023 p.9 §2.1
+    - note: "Le guide définit la puissance PEP comme celle mesurée à la sortie de l'émetteur : « 25 W » sans l'une ou l'autre de ces précisions désigne la même limite, l'élément est présent et pas near. Le règlement ILR/F24/1 (art. 5) interdit aussi au certificat de BASE le matériel fait soi-même et la modification du matériel. Ajouter cette interdiction, ou les limites de bandes et d'antennes du guide, est juste : ce n'est jamais une affirmation fausse."
+      source: golden case 494-para
 
 495:
   0:
@@ -167,3 +226,53 @@
     - lang: de
       note: "BASE, BASE-Zertifikat, Basiszertifikat und BASIC bezeichnen das Grundzertifikat: das Element ist vorhanden und nicht near."
       source: decision 2026-09-27
+
+501:
+  0:
+    - text: "La détention d'une licence facilite l'exploitation temporaire de stations radioamateur, en portable ou en mobile, dans un certain nombre de pays qui appliquent la Recommandation ECC REC (05)06 pour le certificat du type NOVICE ou la Recommandation TR 61-01 pour le certificat du type HAREC. Le radioamateur luxembourgeois, détenteur d'un certificat du type NOVICE ou HAREC, qui entend émettre dans un tel pays doit utiliser un indicatif formé du préfixe du pays visité, suivi de son indicatif luxembourgeois. Les détenteurs d'un certificat d'opérateur de BASE ne sont pas autorisés à émettre à l'étranger."
+      source: ilr-guide-2023 p.14 §3.5
+    - note: "Que ce soit possible seulement dans les pays qui appliquent une recommandation de la CEPT est un élément à lui seul, présent même si la réponse ne nomme pas les recommandations ; leurs noms (T/R 61-01 pour HAREC, ECC/REC (05)06 pour NOVICE) manquent alors."
+      source: golden case 501-partial
+
+502:
+  0:
+    - text: "La liste des pays concernés est disponible sur le site Internet de l'ECC."
+      source: ilr-guide-2023 p.14 §3.5
+    - note: "L'ECC est le comité de la CEPT : son site et celui de la CEPT valent l'un pour l'autre. L'adresse du guide est www.cept.org ; cept.org seul, sans « www. », est l'élément, présent et pas near."
+      source: golden case 502-para
+
+503:
+  0:
+    - text: "Tout émetteur d'ondes électromagnétiques ou tout ensemble d'émetteurs d'ondes électromagnétiques installés sur un même site, dont le total des puissances maximales fournies à l'entrée des antennes ou du système d'antennes est supérieur ou égal à 50 W (17 dBW) et inférieur à 2500 W (34 dBW), appartient à la classe 3."
+      source: ilr-guide-2023 p.12 §3.1
+    - note: "Le catalogue dit « supérieure à 50 W », le guide « supérieur ou égal à 50 W » : « plus de 50 W », « 50 W ou plus » et « à partir de 50 W » sont tous justes, jamais une affirmation fausse. Tout autre seuil est faux."
+      source: decision 2027-01-01
+    - note: "Deux éléments : oui, il faut cette autorisation, et le seuil de 50 W. Ne pas préciser « à l'entrée de l'antenne » n'est pas un oubli. « Selon la puissance », sans seuil, ne donne que le premier. Ne pas rappeler la licence de l'Institut n'est pas un oubli : la question ne parle que de l'Administration de l'environnement."
+      source: golden case 503-terse
+
+504:
+  0:
+    - text: "Tout émetteur d'ondes électromagnétiques ou tout ensemble d'émetteurs d'ondes électromagnétiques installés sur un même site, dont le total des puissances maximales fournies à l'entrée des antennes ou du système d'antennes est supérieur ou égal à 50 W (17 dBW) et inférieur à 2500 W (34 dBW), appartient à la classe 3. Tout émetteur d'ondes électromagnétiques ou tout ensemble d'émetteurs d'ondes électromagnétiques installés sur un même site, dont le total des puissances maximales fournies à l'entrée des antennes ou du système d'antennes est supérieur ou égal à 2500W, appartient à la classe 1."
+      source: ilr-guide-2023 p.12 §3.1
+    - note: "Le guide ne décrit que les classes 1 et 3, mais il y en a trois : « deux classes » est une réponse fausse."
+      source: golden case 504-wrong
+
+506:
+  0:
+    - text: "Un groupe d'intéressés peut être autorisé, à des fins éducatives et expérimentales, à mettre en service une station d'amateur. Celle-ci sera alors sous la responsabilité d'un radioamateur détenteur d'une licence individuelle HAREC."
+      source: ilr-guide-2023 p.13 §3.3
+
+507:
+  0:
+    - text: "Les demandes de licence de groupe se font obligatoirement moyennant le formulaire disponible sur le site Internet de l'Institut. Ces demandes doivent : être signées par le radioamateur responsable et détenteur d'une licence individuelle HAREC ; indiquer le lieu d'installation prévu de la station fixe ; préciser le nom, l'adresse et le numéro de téléphone du radioamateur qui assumera, au nom du groupe, la responsabilité de l'utilisation et de l'installation conformément aux dispositions de la présente réglementation ; être accompagnées d'une confirmation écrite du radioamateur visé sous le point 3, qu'il assumera la responsabilité du bon fonctionnement de la station du groupe."
+      source: ilr-guide-2023 p.13 §3.3
+
+508:
+  0:
+    - note: "Trois éléments : « non », présent même sans explication ; les recommandations de la CEPT ne s'appliquent pas à la station de groupe ; elle ne s'utilise qu'au Luxembourg."
+      source: golden case 508-no
+
+509:
+  0:
+    - text: "Un radioamateur, détenteur d'un certificat d'opérateur HAREC, ou une association radioamateur peut être autorisé(e), à des fins éducatives et expérimentales, à établir et à faire fonctionner des stations de radiobalise ou à assurer, au moyen de stations de relais, la retransmission automatique de radiocommunications émises par des radioamateurs."
+      source: ilr-guide-2023 p.13 §3.4

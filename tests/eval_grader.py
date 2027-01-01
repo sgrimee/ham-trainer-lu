@@ -1,13 +1,13 @@
 """Score one or more models against the golden grading cases (specs/TRAINER.md §8.2).
 
-    mise run eval-grader                                  # the configured LLM_MODEL
+    mise run eval-grader                                  # every golden case, with the configured LLM_MODEL
     mise run eval-grader openai/gpt-5.1                   # one candidate
     mise run eval-grader openai/gpt-5.1 mistralai/mistral-medium-3.1
     mise run eval-grader --runs 2 openai/gpt-5.1          # also report repeatability
-    mise run eval-grader --set spelling                   # the spelling battery (specs/LEARN-2-3.md §4.3)
+    mise run eval-grader --set spelling                   # comparison only (LEARN-2-3 §4.3)
     mise run eval-grader --set parts-2-3                  # BASE parts 2-3 only (LEARN-2-3 §4.5)
+    mise run eval-grader --set novice-regulation          # NOVICE part 3 (LEARN-NOVICE §4)
     mise run eval-grader --set german                     # German answers (LEARN-DE §2.5)
-    mise run eval-grader --set all                        # golden (parts 2-3 included) and spelling
 
 Reads LLM_BASE_URL / LLM_API_KEY / LLM_MODEL from the environment, which mise
 autoloads from .env. Needs a key and spends a few cents per model, so it is
@@ -40,8 +40,9 @@ from app import catalogue, official_wordings  # noqa: E402
 from app.grading_prompt import request_body  # noqa: E402  (the exact body the app itself sends)
 
 SETS = {
-    "golden": grading_fixtures.CASES,  # parts-2-3 and German included
+    "golden": grading_fixtures.CASES,  # parts-2-3, NOVICE and German included
     "parts-2-3": grading_fixtures.PART_2_3,
+    "novice-regulation": grading_fixtures.NOVICE_REGULATION,  # specs/LEARN-NOVICE.md §4
     "german": grading_fixtures.GERMAN,  # specs/LEARN-DE.md §2.5
     "spelling": spelling_fixtures.CASES,
 }
@@ -204,10 +205,10 @@ def main() -> int:
     parser.add_argument(
         "--runs", type=int, default=1, help="repeat each model N times and report verdict stability"
     )
-    parser.add_argument("--set", choices=[*SETS, "all"], default="golden", help="which cases to score")
+    parser.add_argument("--set", choices=SETS, default="golden", help="which cases to score")
     args = parser.parse_args()
     global CASES
-    CASES = SETS[args.set] if args.set != "all" else [*SETS["golden"], *SETS["spelling"]]
+    CASES = SETS[args.set]
 
     for var in ("LLM_BASE_URL", "LLM_API_KEY"):
         if not os.environ.get(var):
