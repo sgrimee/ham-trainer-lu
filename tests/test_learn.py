@@ -47,8 +47,8 @@ Q2 = next(s for s in module("electricite").steps if s.slug == "q2")
 QID = 2
 
 
-def url(step: course_module.Step) -> str:
-    return f"{COURSE_PREFIX}/{step.part}/{step.module}/{step.slug}"
+def url(step: course_module.Step, cert: str = "base") -> str:
+    return f"/learn/{cert}/{step.part}/{step.module}/{step.slug}"
 
 
 T = f"{COURSE_PREFIX}/technique"  # part 1's modules
@@ -1262,16 +1262,16 @@ def harec(client, tmp_path) -> course_module.Course:
 
 
 def test_each_course_is_served_and_linked_under_its_own_certificate(client, learner, harec):
-    first = url(FIRST).replace("/learn/base/", "/learn/harec/")
+    first = url(FIRST, "harec")
     page = client.get(first).text
     assert "<h1>Leçon HAREC</h1>" in page and "Leçon HAREC" not in client.get(url(FIRST)).text
     for path in (first, f"/learn/harec/technique/{FIRST.module}"):
         text = client.get(path).text
         assert "/learn/harec/" in text and "/learn/base/" not in text, path
-    assert location(post(client, first + "/next")) == url(SECOND).replace("/learn/base/", "/learn/harec/")
+    assert location(post(client, first + "/next")) == url(SECOND, "harec")
     assert location(get(client, "/learn/harec/nope/nope/nope")).startswith("/learn/harec/")
     correct, _ = options(QID)
-    q2 = url(Q2).replace("/learn/base/", "/learn/harec/")
+    q2 = url(Q2, "harec")
     assert location(post(client, q2 + "/answer", {"answer": correct})) == f"{q2}?picked={correct}"
     assert "/learn/harec/" not in client.get("/learn").text
 
@@ -1279,7 +1279,7 @@ def test_each_course_is_served_and_linked_under_its_own_certificate(client, lear
 @pytest.mark.parametrize("cert", ["novice", "harec", "BASE", "progress"])
 def test_an_unknown_course_is_not_found(client, store: Store, learner, cert):
     before = snapshot(store)
-    lesson, q2, q448 = (url(s).replace("/learn/base/", f"/learn/{cert}/") for s in (FIRST, Q2, Q448))
+    lesson, q2, q448 = (url(s, cert) for s in (FIRST, Q2, Q448))
     for path in (lesson, q2, lesson.rsplit("/", 1)[0]):
         assert get(client, path).status_code == 404, path
     for path, data in ((lesson + "/next", {}), (q2 + "/answer", {"answer": "a"}), (q448 + "/self-grade", {})):
@@ -1291,9 +1291,8 @@ def test_an_unknown_course_is_not_found(client, store: Store, learner, cert):
 
 def test_a_courses_badges_are_named_after_its_certificate(client, store: Store, learner, harec):
     """Another course's last step must not grant a BASE badge."""
-    last = url(COURSE.steps[-1])
     seed(store, learner, COURSE.steps[:-1])
-    post(client, last.replace("/learn/base/", "/learn/harec/") + "/next")
+    post(client, url(COURSE.steps[-1], "harec") + "/next")
     part = COURSE.parts[-1].slug
     assert {"harec", f"harec-{part}"} <= badge_rows(store, learner)
     assert not {"base", f"base-{part}"} & badge_rows(store, learner)

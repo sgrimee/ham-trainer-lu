@@ -31,12 +31,12 @@ def module_ref(slug: str) -> str:
 
 
 def part_ref(course: Course, slug: str) -> str:
-    """ "base-technique" is the ref part 1 always had."""
+    """A part's badge: "base-technique" is the ref part 1 always had."""
     return f"{course.cert}-{slug}"
 
 
 def course_ref(course: Course) -> str:
-    """Every part done: "base" (specs/LEARN-2-3.md §6)."""
+    """The badge for every part of the course: "base" (specs/LEARN-2-3.md §6)."""
     return course.cert
 
 

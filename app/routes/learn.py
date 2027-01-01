@@ -144,15 +144,14 @@ def _awards(course: course_module.Course, step: course_module.Step):
 
 def badge_label(course: course_module.Course, ref: str, ui: str) -> str | None:
     """A badge's name; None for a module or part badge whose module or part
-    is gone (§7)."""
+    is gone (§7) or is not in `course`."""
     if ref == awards.FIRST_LESSON:
         return t(ui, "badge_first_lesson")
     if ref == awards.course_ref(course):
         return t(ui, "badge_course_done")
-    part_prefix = awards.part_ref(course, "")
-    if ref.startswith(part_prefix):
-        p = course.part(ref.removeprefix(part_prefix))
-        return t(ui, "badge_part", n=p.number) if p else None
+    for p in course.parts:
+        if ref == awards.part_ref(course, p.slug):
+            return t(ui, "badge_part", n=p.number)
     m = course.module(ref.removeprefix("module:"))
     return t(ui, "badge_module", title=m.title_in(ui)) if m else None
 
