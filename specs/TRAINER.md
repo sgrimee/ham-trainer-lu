@@ -495,7 +495,6 @@ for two full HAREC papers (at most 48 open sub-items each). A call past the
 budget is refused and treated as a failed call (§7.3), so the candidate grades
 themselves. An answer is capped at 1000 characters per sub-item (the form's
 `maxlength`, and cut to that server-side), which also bounds a call's input.
-The longest reference answer in the catalogue has 684.
 
 **The candidate's text is untrusted input** flowing into a prompt. It is wrapped
 in a `<candidate>` delimiter, the model is told it is material to grade and not
