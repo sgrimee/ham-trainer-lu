@@ -19,7 +19,6 @@ from ..i18n import t
 from ..store import Store
 from ..web import (
     COOKIE_MAX_AGE,
-    COURSE_PREFIX,
     DEFAULT_PREFS,
     LEARNER_COOKIE,
     cat,
@@ -29,6 +28,7 @@ from ..web import (
     current_learner,
     form_answer,
     form_str,
+    get_base_course,
     get_course,
     get_llm_grader,
     get_store,
@@ -48,6 +48,7 @@ router = APIRouter()
 # (§6.2) must land before the course is opened to anyone else.
 #
 # Every step is open, in any order (§7); next up is only the recommended path.
+# The course comes from the URL: an unknown one is a 404, for a post too.
 # A step that isn't in the named part and module, and an unknown part or
 # module, redirect to next up, and a post for any of them writes nothing.
 # An MCQ is graded by exact match on `is_correct`, no LLM (§2); an open
@@ -143,23 +144,24 @@ def _awards(course: course_module.Course, step: course_module.Step):
 
 def badge_label(course: course_module.Course, ref: str, ui: str) -> str | None:
     """A badge's name; None for a module or part badge whose module or part
-    is gone (§7)."""
+    is gone (§7) or is not in `course`."""
     if ref == awards.FIRST_LESSON:
         return t(ui, "badge_first_lesson")
-    if ref == awards.COURSE_DONE:
+    if ref == awards.course_ref(course):
         return t(ui, "badge_course_done")
-    if ref.startswith(awards.PART_PREFIX):
-        p = course.part(ref.removeprefix(awards.PART_PREFIX))
-        return t(ui, "badge_part", n=p.number) if p else None
+    for p in course.parts:
+        if ref == awards.part_ref(course, p.slug):
+            return t(ui, "badge_part", n=p.number)
     m = course.module(ref.removeprefix("module:"))
     return t(ui, "badge_module", title=m.title_in(ui)) if m else None
 
 
-def _render_learn(request: Request, store: Store, name: str, context: dict) -> Response:
+def _render_learn(
+    request: Request, store: Store, course: course_module.Course, name: str, context: dict
+) -> Response:
     """A course page for the current learner, announcing every badge not yet
     shown (§9). Only rendered pages take them, never redirects, so a toast
     lands on the page the answer or "Next" redirected to."""
-    course = request.app.state.course
     labels = (
         badge_label(course, ref, context["ui"]) for ref in store.take_unseen_badges(context["learner"]["id"])
     )
@@ -168,10 +170,10 @@ def _render_learn(request: Request, store: Store, name: str, context: dict) -> R
     )
 
 
-def _step_title(step: course_module.Step, lang: str) -> str:
+def _step_title(course: course_module.Course, step: course_module.Step, lang: str) -> str:
     if step.kind == "practice":
         return t(lang, "question_n", id=step.question_id)
-    return course_module.page(step, lang).title
+    return course_module.page(course, step, lang).title
 
 
 def _lesson_links(
@@ -179,14 +181,19 @@ def _lesson_links(
 ) -> list[tuple[course_module.Step, str]]:
     """Lessons with their titles. A lesson may sit in an earlier module, which
     need not offer the same language as this one (§4.3): each title in its own."""
-    return [(s, course_module.page(s, course_ui(request, course.module(s.module))).title) for s in lessons]
+    return [
+        (s, course_module.page(course, s, course_ui(request, course, course.module(s.module))).title)
+        for s in lessons
+    ]
 
 
 @router.get("/learn")
 def learn_home(
-    request: Request, store: Store = Depends(get_store), course: course_module.Course = Depends(get_course)
+    request: Request,
+    store: Store = Depends(get_store),
+    course: course_module.Course = Depends(get_base_course),
 ):
-    lang = course_lang(request)
+    lang = course_lang(request, course)
     ui = lang["ui"]
     learner = current_learner(request, store)
     if learner is None:
@@ -214,6 +221,7 @@ def learn_home(
     return _render_learn(
         request,
         store,
+        course,
         "learn_home.html",
         {
             **lang,
@@ -265,11 +273,13 @@ def _learner_progress(course: course_module.Course, completed: set[str], ui: str
 
 @router.get("/learn/progress")
 def progress(
-    request: Request, store: Store = Depends(get_store), course: course_module.Course = Depends(get_course)
+    request: Request,
+    store: Store = Depends(get_store),
+    course: course_module.Course = Depends(get_base_course),
 ):
     """Every learner's progress, module by module. Public: anyone can already
     see it by picking another name, so it is no secret."""
-    ui = course_ui(request)
+    ui = course_ui(request, course)
     by_account = store.completed_steps_by_account()
     learners: list[dict[str, Any]] = [
         {"account": acc, **_learner_progress(course, by_account.get(acc["id"], set()), ui)}
@@ -281,7 +291,7 @@ def progress(
         request=request,
         name="progress.html",
         context={
-            **course_lang(request),
+            **course_lang(request, course),
             "learners": learners,
             "steps_total": len(course.steps),
             "modules_total": len(course.modules),
@@ -337,7 +347,7 @@ def _step(
     return step
 
 
-@router.get(COURSE_PREFIX + "/{part_slug}/{module_slug}")
+@router.get("/learn/{cert}/{part_slug}/{module_slug}")
 def learn_module(
     request: Request,
     part_slug: str,
@@ -350,16 +360,17 @@ def learn_module(
     module = course.module(module_slug)
     if module is None or module.part != part_slug:
         raise _next_up(course, completed)
-    lang = course_lang(request, module)
+    lang = course_lang(request, course, module)
     ui = lang["ui"]
     next_up = course.next_up(completed)
     steps = [
-        {"step": s, "title": _step_title(s, ui), "done": s.id in completed, "next_up": s == next_up}
+        {"step": s, "title": _step_title(course, s, ui), "done": s.id in completed, "next_up": s == next_up}
         for s in module.steps
     ]
     return _render_learn(
         request,
         store,
+        course,
         "learn_module.html",
         {
             **lang,
@@ -371,7 +382,7 @@ def learn_module(
     )
 
 
-@router.get(COURSE_PREFIX + "/{part_slug}/{module_slug}/{step_slug}")
+@router.get("/learn/{cert}/{part_slug}/{module_slug}/{step_slug}")
 def learn_step(
     request: Request,
     part_slug: str,
@@ -386,7 +397,7 @@ def learn_step(
     completed = store.completed_steps(learner["id"])
     module = course.module(module_slug)
     assert module is not None
-    lang = course_lang(request, module)
+    lang = course_lang(request, course, module)
     ui = lang["ui"]
     context = {
         # Reached ahead of the recommended path: point at what it builds on (§7).
@@ -404,9 +415,9 @@ def learn_step(
         "following": course.following(step),
     }
     if step.kind != "practice":
-        page = course_module.page(step, ui)
+        page = course_module.page(course, step, ui)
         return _render_learn(
-            request, store, "learn_page.html", {**context, "page": page, "title": page.title}
+            request, store, course, "learn_page.html", {**context, "page": page, "title": page.title}
         )
 
     q = _question(step)
@@ -431,6 +442,7 @@ def learn_step(
     return _render_learn(
         request,
         store,
+        course,
         "learn_practice.html",
         {
             **context,
@@ -441,7 +453,7 @@ def learn_step(
             "solved": solved,
             "wrong": wrong,
             "done": done,
-            "note": course_module.answer_note(step, ui) if solved else None,
+            "note": course_module.answer_note(course, step, ui) if solved else None,
             "note_untranslated": solved and course_module.note_untranslated(course, step, ui),
             # A review lesson may sit in an earlier module, which need not offer
             # the same language as this one (§4.3): each title in its own.
@@ -483,6 +495,7 @@ def _render_open_practice(
     return _render_learn(
         request,
         store,
+        course,
         "learn_practice.html",
         {
             **context,
@@ -493,14 +506,14 @@ def _render_open_practice(
             "wrong": missed and not pending,
             "pending": pending,
             "done": done,
-            "note": course_module.answer_note(step, ui) if done else None,
+            "note": course_module.answer_note(course, step, ui) if done else None,
             "note_untranslated": done and course_module.note_untranslated(course, step, ui),
             "review": _lesson_links(request, course, course.review_lessons(step)) if missed else [],
         },
     )
 
 
-@router.post(COURSE_PREFIX + "/{part_slug}/{module_slug}/{step_slug}/next")
+@router.post("/learn/{cert}/{part_slug}/{module_slug}/{step_slug}/next")
 def learn_next(
     request: Request,
     part_slug: str,
@@ -518,7 +531,7 @@ def learn_next(
     return RedirectResponse(step_url(course.following(step)), status_code=303)
 
 
-@router.post(COURSE_PREFIX + "/{part_slug}/{module_slug}/{step_slug}/answer")
+@router.post("/learn/{cert}/{part_slug}/{module_slug}/{step_slug}/answer")
 async def learn_answer(
     request: Request,
     part_slug: str,
@@ -587,7 +600,7 @@ async def _answer_open(
     answer = {str(n): form_answer(form, f"item_{n}") for n in todo}
     if not any(answer.values()):
         return RedirectResponse(here, status_code=303)  # nothing typed
-    ui = course_ui(request, course.module(step.module))
+    ui = course_ui(request, course, course.module(step.module))
     pairs = await session.grade_open_question(llm_grader, q, ui, 1.0, answer, todo)
     graded = {
         item["item_no"]: {**(grade or session.UNGRADED), "answer": answer[str(item["item_no"])]}
@@ -599,7 +612,7 @@ async def _answer_open(
     return RedirectResponse(here, status_code=303)
 
 
-@router.post(COURSE_PREFIX + "/{part_slug}/{module_slug}/{step_slug}/self-grade")
+@router.post("/learn/{cert}/{part_slug}/{module_slug}/{step_slug}/self-grade")
 def learn_self_grade(
     request: Request,
     part_slug: str,

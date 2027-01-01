@@ -18,23 +18,27 @@ from app.web import cat, get_llm_grader, get_store
 # The real course is loaded once per run, not once per test client: the app's
 # lifespan loads it at every TestClient start, and so would every test that
 # asks for it. The Course is frozen, so sharing it is safe. Any other course
-# (a fixture directory, a repointed COURSE_DIR, other questions) still loads
+# (a fixture directory, a repointed COURSES_DIR, other questions) still loads
 # fresh, as does one that fails validation.
-_REAL_COURSE_DIR = course_module.COURSE_DIR
+_REAL_COURSES_DIR = course_module.COURSES_DIR
 _load = course_module.load
-_loaded: dict[tuple[bool, str], course_module.Course] = {}
+_loaded: dict[tuple[str, bool, str], course_module.Course] = {}
 
 
 def _load_once(
-    course_dir: pathlib.Path | None = None, questions: list[dict] | None = None, de: str | None = None
+    course_dir: pathlib.Path | None = None,
+    questions: list[dict] | None = None,
+    de: str | None = None,
+    *,
+    cert: str = course_module.BASE,
 ) -> course_module.Course:
-    if (course_dir or course_module.COURSE_DIR) != _REAL_COURSE_DIR or (
+    if (course_dir or course_module.COURSES_DIR / cert) != _REAL_COURSES_DIR / cert or (
         questions is not None and questions is not cat.questions
     ):
-        return _load(course_dir, questions, de)
-    key = (questions is None, de if de is not None else course_module.de_setting())
+        return _load(course_dir, questions, de, cert=cert)
+    key = (cert, questions is None, de if de is not None else course_module.de_setting())
     if key not in _loaded:
-        _loaded[key] = _load(course_dir, questions, de)
+        _loaded[key] = _load(course_dir, questions, de, cert=cert)
     return _loaded[key]
 
 

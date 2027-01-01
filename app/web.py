@@ -82,8 +82,17 @@ def get_llm_grader(request: Request) -> LLMGrader | None:
     return llm_grader.for_caller(request.client.host if request.client else "unknown")
 
 
-def get_course(request: Request) -> course_module.Course:
-    return request.app.state.course
+def get_course(request: Request, cert: str) -> course_module.Course:
+    """The course a `/learn/{cert}/...` address names; 404 if there is none."""
+    course = request.app.state.courses.get(cert)
+    if course is None:
+        raise not_found("no such course")
+    return course
+
+
+def get_base_course(request: Request) -> course_module.Course:
+    """The course of the pages whose address names none."""
+    return request.app.state.courses[course_module.BASE]
 
 
 # Paths whose bare form means little to someone filing a report.
@@ -231,24 +240,24 @@ def read_prefs(request: Request) -> dict:
     return prefs
 
 
-COURSE_PREFIX = f"/learn/{course_module.CERT}"
-
-
-def course_ui(request: Request, module: course_module.Module | None = None) -> str:
+def course_ui(
+    request: Request, course: course_module.Course, module: course_module.Module | None = None
+) -> str:
     """The one effective language of a course page (§4.3), from the trainer's
     own `lang` preference, as COURSE_DE allows (specs/LEARN-DE.md §2.2)."""
-    return request.app.state.course.effective_lang(read_prefs(request)["lang"], module)
+    return course.effective_lang(read_prefs(request)["lang"], module)
 
 
-def course_lang(request: Request, module: course_module.Module | None = None) -> dict:
+def course_lang(
+    request: Request, course: course_module.Course, module: course_module.Module | None = None
+) -> dict:
     """A course page's language and what goes with it (specs/LEARN-DE.md
     §2.1-2.2): `ui`; whether it shows the FR/DE switch, the language it marks
     as chosen (the preference, which a French page in `preview` may not
     follow) and the page's own URL for it to come back to; and whether it is
     a French page shown to a learner who prefers German in `preview`, which
     says so."""
-    course = request.app.state.course
-    ui = course_ui(request, module)
+    ui = course_ui(request, course, module)
     chosen = ui_lang(read_prefs(request)["lang"])
     query = request.url.query
     return {
@@ -269,11 +278,11 @@ def current_learner(request: Request, store: Store) -> dict | None:
 
 def step_url(step: course_module.Step | None) -> str:
     """A step's address; the dashboard once there is no step (course done)."""
-    return f"{COURSE_PREFIX}/{step.part}/{step.module}/{step.slug}" if step else "/learn"
+    return f"/learn/{step.cert}/{step.part}/{step.module}/{step.slug}" if step else "/learn"
 
 
 def module_url(module: course_module.Module) -> str:
-    return f"{COURSE_PREFIX}/{module.part}/{module.slug}"
+    return f"/learn/{module.cert}/{module.part}/{module.slug}"
 
 
 templates.env.globals["step_url"] = step_url  # type: ignore

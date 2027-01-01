@@ -100,7 +100,7 @@ def typeset(markdown: str, lang: str = "fr") -> str:
 
 
 def module_files(module: str) -> list[pathlib.Path]:
-    folder = course.COURSE_DIR / module
+    folder = course.COURSES_DIR / course.BASE / module
     if not folder.is_dir():
         sys.exit(f"no such module folder: {folder}")
     return sorted(folder.glob("*.md"))
@@ -128,11 +128,11 @@ def _pages(module: str, lang: str = "fr"):
         sys.exit(f"no such module in curriculum.yaml: {module}")
     for step in mod.steps:
         if step.kind == "practice":
-            note = course.answer_note(step, lang)
+            note = course.answer_note(loaded, step, lang)
             if note is not None:
                 yield step, f"Note — {step.id}", note
-        elif (course.COURSE_DIR / module / f"{step.slug}.{lang}.md").is_file():
-            page = course.page(step, lang)
+        elif (loaded.directory / module / f"{step.slug}.{lang}.md").is_file():
+            page = course.page(loaded, step, lang)
             yield step, page.title, page.html
 
 
