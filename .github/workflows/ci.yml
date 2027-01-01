@@ -96,6 +96,8 @@ jobs:
         uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
         with:
           command: cves
+          # The job has no pull-requests: write; the report goes to code scanning.
+          write-comment: false
           image: local://examen-ilr:scan
           sarif-file: scout.sarif
           vex-location: .vex
@@ -112,6 +114,8 @@ jobs:
         uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
         with:
           command: cves
+          # The job has no pull-requests: write; the report goes to code scanning.
+          write-comment: false
           image: local://examen-ilr:scan
           only-severities: critical,high
           only-fixed: true
