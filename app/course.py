@@ -28,7 +28,7 @@ only a question id; the question text is always joined from
 `data/questions.jsonl`, which `mise run extract` owns. Each course has its own
 German setting (`de_variable`): `COURSE_DE` is BASE's, `COURSE_NOVICE_DE` NOVICE's.
 
-One file and one concept graph hold all three parts of the exam, because the
+One file per course and one concept graph hold all three parts of the exam, because the
 parts lean on each other (LEARN-2-3 §2.1); modules keep their directory
 whatever part they sit in, since module and lesson slugs are unique across
 the cert. The course order is parts, then modules, then steps, each in file

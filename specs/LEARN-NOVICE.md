@@ -5,7 +5,8 @@ course to the NOVICE exam. Everything those plans settled still holds
 (steps, concept graph, retry until correct, one idea per lesson, official /
 near / wrong); this plan covers only what NOVICE changes.
 
-Status: **plan agreed 2027-01-01** (§7); phase 1 (structure) is built, no prose yet. §3's tables were checked by script
+Status: **plan agreed 2027-01-01** (§7); phase 1 (structure) is built,
+except the *check* row of §1.3 (Q437), which still needs its source; no prose yet. §3's tables were checked by script
 against `data/questions.jsonl` and the BASE curriculum: every question is
 placed once, in its own part, and no concept is required before it is
 introduced.

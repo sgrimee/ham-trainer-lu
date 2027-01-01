@@ -5,4 +5,4 @@ links:
   comment: 'Guide du radioamateur (ILR, 2023), §2.1 : ce que permet chaque certificat. Provisoire : à choisir avec le texte du module.'
 ---
 
-Plan : liens choisis à la main pour aller plus loin, à compléter avec le texte du module.
+Plan : liens choisis à la main pour aller plus loin, à compléter avec le texte du module.
