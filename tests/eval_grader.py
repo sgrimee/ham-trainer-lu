@@ -6,6 +6,7 @@
     mise run eval-grader --runs 2 openai/gpt-5.1          # also report repeatability
     mise run eval-grader --set spelling                   # the spelling battery (specs/LEARN-2-3.md §4.3)
     mise run eval-grader --set parts-2-3                  # BASE parts 2-3 only (LEARN-2-3 §4.5)
+    mise run eval-grader --set novice-regulation          # NOVICE part 3 (LEARN-NOVICE §4)
     mise run eval-grader --set german                     # German answers (LEARN-DE §2.5)
     mise run eval-grader --set all                        # golden (parts 2-3 included) and spelling
 
@@ -40,8 +41,9 @@ from app import catalogue, official_wordings  # noqa: E402
 from app.grading_prompt import request_body  # noqa: E402  (the exact body the app itself sends)
 
 SETS = {
-    "golden": grading_fixtures.CASES,  # parts-2-3 and German included
+    "golden": grading_fixtures.CASES,  # parts-2-3, NOVICE and German included
     "parts-2-3": grading_fixtures.PART_2_3,
+    "novice-regulation": grading_fixtures.NOVICE_REGULATION,  # specs/LEARN-NOVICE.md §4
     "german": grading_fixtures.GERMAN,  # specs/LEARN-DE.md §2.5
     "spelling": spelling_fixtures.CASES,
 }

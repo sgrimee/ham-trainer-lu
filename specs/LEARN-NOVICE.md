@@ -408,15 +408,22 @@ so a long answer is completed, not retyped. Lessons prepare it by chunking:
 475 as one right and three rules, 455 as a table of digits, 493 as bands,
 equipment, power.
 
-Golden cases: only 465 has any today. Each of the 38 needs at least its
-reference (`correct`), a short paraphrase in a learner's words, one
-incomplete answer and one classic mistake; `official_wordings.yaml` gets the
-guide's wording for the rows of §1.3. `mise run eval-grader --set all` must
-pass before release. It costs a few cents and needs the key.
+Golden cases: each of the 38 needs at least its reference (`correct`), a
+short paraphrase in a learner's words, one incomplete answer and one classic
+mistake; `official_wordings.yaml` gets the guide's wording for the rows of
+§1.3. The 26 regulation questions have theirs (`NOVICE_REGULATION` in
+`tests/grading_fixtures.py`, `mise run eval-grader --set novice-regulation`;
+issue #81); of the 12 procedure questions only 465 has any (issue #82).
+`mise run eval-grader --set all` must pass before release. It costs a few
+cents and needs the key.
 
 Main risk: 485 and 486 ("Station du service d'amateur") and 470 are legal
 definitions where a good paraphrase may be marked incomplete. The cases
-decide whether the prompt needs notes.
+decide whether the prompt needs notes. For 485 and 486 they did: without the
+guide's definitions, the grader rejected a station described by its equipment
+(485, in some runs) or by its use of satellites (486). 484 needed a note too.
+All of it is per question, in `official_wordings.yaml`; the general prompt is
+unchanged.
 
 ## 5. Application changes
 

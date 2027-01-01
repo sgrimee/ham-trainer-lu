@@ -75,3 +75,9 @@ def test_lookup_keeps_the_languages_apart(tmp_path, monkeypatch):
     assert official_wordings.for_item(468, 0, "de") == ("de",)
     assert official_wordings.notes_for_item(468, 0, "de") == ("Hinweis",)
     assert official_wordings.notes_for_item(468, 0, "fr") == ()
+
+
+def test_the_novice_regulation_rows_where_guide_and_catalogue_differ_are_covered():
+    """specs/LEARN-NOVICE.md §1.3, regulation part."""
+    for qid in (491, 493, 501, 503, 504):
+        assert official_wordings.for_item(qid, 0, "fr") or official_wordings.notes_for_item(qid, 0, "fr"), qid
