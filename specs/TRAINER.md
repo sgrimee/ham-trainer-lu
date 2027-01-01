@@ -493,7 +493,7 @@ cannot grow it without bound.
 answer, so each client address gets 120 uncached calls per 10 minutes, enough
 for two full HAREC papers (at most 48 open sub-items each). A call past the
 budget is refused and treated as a failed call (§7.3), so the candidate grades
-themselves. An answer is capped at 500 characters per sub-item (the form's
+themselves. An answer is capped at 1000 characters per sub-item (the form's
 `maxlength`, and cut to that server-side), which also bounds a call's input.
 
 **The candidate's text is untrusted input** flowing into a prompt. It is wrapped

@@ -144,8 +144,9 @@ def form_str(form: FormData, key: str, default: str = "") -> str:
 
 
 def form_answer(form: FormData, key: str) -> str:
-    """An open answer's field, cut to the length the form allows."""
-    return form_str(form, key).strip()[:MAX_ANSWER_CHARS]
+    """An open answer's field, cut to the length the form allows. `maxlength`
+    counts a line break as one character; browsers submit it as two (CRLF)."""
+    return form_str(form, key).replace("\r\n", "\n").strip()[:MAX_ANSWER_CHARS]
 
 
 @functools.cache

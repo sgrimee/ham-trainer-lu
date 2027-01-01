@@ -397,10 +397,10 @@ learn-more step, not shown.
 ## 4. Long open answers
 
 Four NOVICE reference answers are longer than the 500 characters the app
-accepts (`MAX_ANSWER_CHARS`, `app/grader.py`): 455 (617 in French), 475
-(675), 492 (575) and 493 (679). A candidate cannot type the official answer,
-in the course or in the trainer, which has this limit today. Raise it to
-1000.
+first accepted: 455 (617 in French), 475 (675), 492 (575) and 493 (679), as
+are two BASE ones, 469 and 471. A candidate could not type the official
+answer, in the course or in the trainer. The limit is now 1000
+(`MAX_ANSWER_CHARS`, `app/grader.py`; issue #80).
 
 The retry loop of `LEARN-2-3.md` §4.4 is otherwise kept. It already leaves
 the learner's text in the field after a miss and lists the missing elements,

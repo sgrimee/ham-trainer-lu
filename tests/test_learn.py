@@ -829,17 +829,20 @@ def test_badge_shelf_order():
 class FakeGrader:
     """Stands in for the LLM: "ok" is right, "near" is right in substance
     but not in the official form, anything else is wrong. Records each call,
-    so a test can see which fields were graded. Spends no tokens."""
+    so a test can see which fields were graded, and the answers it was sent.
+    Spends no tokens."""
 
     model = "fake"
 
     def __init__(self):
         self.calls: list[str] = []
+        self.candidates: list[str] = []
 
     async def grade(self, *, reference: str, candidate: str, **_):
         from app.grader import GradeResult
 
         self.calls.append(reference)
+        self.candidates.append(candidate)
         near = candidate == "near"
         element = {"element": reference, "present": candidate in ("ok", "near"), "note": ""}
         if near:
@@ -913,6 +916,15 @@ def test_a_near_answer_is_a_miss_shown_with_the_official_form(client, store: Sto
     assert "l'ILR attend : MAYDAY" in page and "Réponse attendue" in page
     post(client, url(q452) + "/answer", {"item_0": "ok"})
     assert q452.id in store.completed_steps(learner) and xp_rows(store, learner) == {}
+
+
+@pytest.mark.parametrize("typed", ["x" * 1000, "x" * 5000], ids=["at the limit", "cut"])
+def test_open_step_takes_answers_of_up_to_1000_characters(client, store: Store, learner, grader, typed):
+    q452 = step_of(452)
+    assert re.search(r'name="item_0"[^>]* maxlength="1000"', client.get(url(q452)).text)
+    post(client, url(q452) + "/answer", {"item_0": typed})
+    assert grader.candidates == ["x" * 1000]
+    assert practice(store, learner, 452)["last_try"][0]["answer"] == "x" * 1000
 
 
 def test_an_empty_submission_is_ignored(client, store: Store, learner, grader):

@@ -39,7 +39,7 @@ WINDOW_SECONDS = 600.0
 CACHE_MAX = 5000
 # Longest answer, per sub-item, that is stored and graded; the forms say so
 # with `maxlength`. Also bounds what one call can spend on input tokens.
-MAX_ANSWER_CHARS = 500
+MAX_ANSWER_CHARS = 1000
 
 
 @dataclass
